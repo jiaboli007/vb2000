@@ -1,0 +1,19 @@
+#!/bin/csh 
+#
+# Checks results of stand-alone VB2000 / READMOLDEN tests
+#
+echo "----------------------------------------------------------"
+echo "	File		Final Energy		CPU Time	"
+echo "----------------------------------------------------------"
+foreach num (01 02 03 04 05 06 07)
+	set file1 = test_mol_$num".out"
+	set file2 = test_mol_$num"_no.out"
+	set engy1 = `grep "ENERGY AND DIF" $file1 | tail -n 1 | awk '{ print $8}'`
+	set engy2 = `grep "ENERGY AND DIF" $file1 | tail -n 1 | awk '{ print $8}'`
+	set time1 = `grep "TOTAL CPU TIME" $file1 | tail -n 1 | awk '{ print $4}'`
+	set time2 = `grep "TOTAL CPU TIME" $file2 | tail -n 1 | awk '{ print $4}'`
+	echo "$file1		$engy1		$time1"
+	echo "$file2	$engy2		$time2"
+	echo ""
+end
+echo "----------------------------------------------------------"

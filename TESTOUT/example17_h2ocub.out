@@ -1,0 +1,258 @@
+
+ **************************************************************
+ *                                                            *
+ *                        V B 2 0 0 0                         *
+ *                                                            *
+ * An ab initio Valence-Bond Program Based on the Generalized *
+ *    Product Function Method and the Algebrant Algorithm     *
+ *                                                            *
+ *                 Version 3.0 September 2021                 *
+ *                     Stand-alone Version                    *
+ *                Compiler: GCC version 9.3.0                 *
+ *                                                            *
+ *     Memory =  2500000 for MAP file up to 14 electrons      *
+ *                                                            *
+ *        Jiabo Li(1), Brian Duke(2), Roy McWeeny(3),         *
+ *      David W.O. de Sousa(4) and Rodrigo S. Bitzer(4)       *
+ *                                                            *
+ *        (1) SciNet Technologies, 9943 Fieldthorn St.,       *
+ *                  San Diego, CA 92127, USA                  *
+ *                                                            *
+ * (2) Monash University Institute of Pharmaceutical Sciences,*
+ *          Monash University, 381 Royal Pde, Parkville,      *
+ *                    Victoria, 3052, Australia               *
+ *                                                            *
+ *      (3) Department of Chemistry, University of Pisa,      *
+ *                      56100 Pisa, Italy                     *
+ *                                                            *
+ *      (4) Instituto de Quimica, Universidade Federal do     *
+ *                    Rio de Janeiro, Brazil                  *
+ *                                                            *
+ *  Reference for the software:                               *
+ *    Jiabo Li, Brian Duke, Roy McWeeny, David W.O. de Sousa, *
+ *    and Rodrigo S. Bitzer, VB2000 Version  3.0,             *
+ *    SciNet Technologies, San Diego, CA, 2013.               *
+ *                                                            *
+ *  References for the theory:                                *
+ *   General:                                                 *
+ *    Jiabo Li, and Roy McWeeny, "VB2000: Pushing Valence     *
+ *    Bond Theory to New Limits", Int. J. Quantum Chem.,      *
+ *    89(2002)208-216.                                        *
+ *                                                            *
+ *   Spin densities:-                                         *
+ *    Jiabo Li, Brian J. Duke, Thomas M. Klapoetke, and Roy   *
+ *    McWeeny, Spin-Density of Spin-Free Valence Bond Wave    *
+ *    Functions and Its Implementation in VB2000. J. Theor.   *
+ *    Comp. Chem. 7(2008)853-867.                             *
+ *                                                            *
+ *   Spin coupled - n electrons in m orbitals:-               *
+ *    Peter B. Karadakov, David L. Cooper, Brian J. Duke,     *
+ *    and Jiabo Li, Spin-Coupled Theory for N Electrons in    *
+ *    M Orbitals Active Spaces,  J. Phys. Chem. A, 116,       *
+ *    7238 - 7244, 2012                                       *
+ *                                                            *
+ *     Copyright (C) 2018 GNU General Public License          *
+ **************************************************************
+
+ JOB NAME IS example17_h2ocub                                                
+
+ VB2000 DIRECTORY IS: .                                                                               
+ MAXIMUM DYNAMIC MEMORY IS:        6500000
+
+ CHECKING COMMANDS:  $CUBE			            MAY BE INCORRECT
+ Input of molecule
+ =================
+  #! VB(4)/STO-3G                                                                
+                                                                                 
+ Title:  Water                                                                          
+
+ Charge =  0 Multiplicity =  1
+
+ BASIS SET FILE IS: ./BASET/STO-3G                                                                  
+
+ Cartesian coordinates of atoms in Angstrom
+ ----------------------------------------------------
+                    X             Y             Z   
+
+  O     8.0      0.000000      0.000000      0.000000
+  H     1.0      0.000000     -0.757215      0.586536
+  H     1.0      0.000000      0.757215      0.586536
+ ----------------------------------------------------
+
+ Total number of two-electron integrals =          228
+ Time for integral evaluation                    0.002
+
+ SKIPPED INTEGRALS =                               124
+ Number of iter =     14, DMAX =        0.000009397574
+ Final Hartree-Fock Energy =          -74.963028619107
+
+ Molecular orbitals by HF method
+ ===============================================================================
+ MO#                       1         2         3         4         5         6
+ E(a.u.)             -20.242    -1.268    -0.618    -0.453    -0.391     0.605
+ -------------------------------------------------------------------------------
+
+   1  1  O     s     0.99413  -0.23281   0.00000   0.10317   0.00000  -0.13229
+   2  1  O     s     0.02655   0.83371   0.00000  -0.53679  -0.00000   0.88360
+   3  1  O     x    -0.00000   0.00000   0.00000   0.00000  -1.00000  -0.00000
+   4  1  O     y    -0.00000  -0.00000  -0.60648   0.00000  -0.00000  -0.00000
+   5  1  O     z     0.00434   0.12943  -0.00000   0.77648   0.00000   0.74251
+   6  2  H     s    -0.00596   0.15867   0.44507   0.27812   0.00000  -0.79667
+   7  3  H     s    -0.00596   0.15867  -0.44507   0.27812   0.00000  -0.79667
+
+ MO#                       7
+ E(a.u.)               0.742
+ -------------------------------------------------------------------------------
+
+   1  1  O     s    -0.00000
+   2  1  O     s     0.00000
+   3  1  O     x     0.00000
+   4  1  O     y     0.99013
+   5  1  O     z     0.00000
+   6  2  H     s     0.83817
+   7  3  H     s    -0.83817
+
+
+ VBO LIB IS: ./VBOLIB/VBOLIBSTO-nG                                                           
+
+ PARTITIONING OF LMOs INTO GROUPS ($LMOGRPMODIFY)
+ ================================================
+ LMO#     1  2  3  4  5
+ Group#   1  1  1  2  2
+ Split    0  0  0  1  1
+
+
+
+      GENERAL CONTROLS ($GENCTL)
+ ======================================
+ Number of electron groups       =    2
+ Maximum macro-iterations        =   12
+ Energy threshold           = 10**(- 6)
+ Restart calculation(0/1/2)      =    0
+ Group#                     1  2
+ Num. of electrons          6  4
+ Num. of spins              0  0
+ Num. of orbitals           3  4
+ Method#                    1  2
+
+ SYMBOLIC VB STRUCTURE(S) OF GROUP  2
+ STR. NO.       RUMER PATTERN  
+    1           1  2   3  4
+
+
+ OVERLAP MATRIX OF VB ORBITALS FOR GROUP   2
+
+        1      2      3      4
+ ===============================
+   1 1.0000
+   2 0.5521 1.0000
+   3-0.0758-0.1213 1.0000
+   4-0.1213-0.2224 0.5521 1.0000
+
+ MAP FILE IS: ./MAP/MAP0400t                                                                  
+
+ ENERGY AND DIFF OF MACROITER    1 =    -75.0004825879    -75.0004825879
+
+ ENERGY AND DIFF OF MACROITER    2 =    -75.0024859419     -0.0020033540
+
+ ENERGY AND DIFF OF MACROITER    3 =    -75.0031709961     -0.0006850542
+
+ ENERGY AND DIFF OF MACROITER    4 =    -75.0033619988     -0.0001910027
+
+ ENERGY AND DIFF OF MACROITER    5 =    -75.0033863248     -0.0000243260
+
+ ENERGY AND DIFF OF MACROITER    6 =    -75.0033953776     -0.0000090528
+
+ ENERGY AND DIFF OF MACROITER    7 =    -75.0033989798     -0.0000036021
+
+ ENERGY AND DIFF OF MACROITER    8 =    -75.0034007130     -0.0000017332
+
+ ENERGY AND DIFF OF MACROITER    9 =    -75.0034016093     -0.0000008962
+
+ OVERLAP MATRIX OF VB ORBITALS FOR GROUP   2
+
+        1      2      3      4
+ ===============================
+   1 1.0000
+   2 0.8026 1.0000
+   3-0.1679-0.0982 1.0000
+   4-0.0982-0.0403 0.8026 1.0000
+
+ ENERGY AND DIFF OF MACROITER   10 =    -75.0034020908     -0.0000004815
+
+ MULLIKEN CHARGES ON ATOMS
+ -------------------------
+  ATOM             CHARGE 
+
+    1            -0.34441
+    2             0.17221
+    3             0.17221
+
+ -------------------------
+
+
+ ORBITALS OF EACH ELECTRON GROUP IN AO BASIS: ORBITAL(GROUP)
+ ===========================================================================
+    Orbital#             1         2         3         4         5         6
+      Group#             1         1         1         2         2         2
+ ---------------------------------------------------------------------------
+  AO# LABELS
+   1  1  O     s   1.02583   0.01452  -0.00001   0.05259  -0.00751  -0.05259
+   2  1  O     s  -0.23444   0.97018  -0.00001  -0.17387   0.21783   0.17387
+   3  1  O     x   0.00001   0.00001   1.00000   0.00000   0.00000  -0.00000
+   4  1  O     y   0.00000  -0.00000   0.00000  -0.58254  -0.18205  -0.58254
+   5  1  O     z   0.07936  -0.27852   0.00000  -0.69647  -0.32661   0.69647
+   6  2  H     s  -0.00181  -0.01675   0.00000   0.02794   0.07321   0.15078
+   7  3  H     s  -0.00181  -0.01675   0.00000  -0.15078  -0.87854  -0.02794
+
+ ===========================================================================
+    Orbital#             7
+      Group#             2
+ ---------------------------------------------------------------------------
+  AO# LABELS
+   1  1  O     s   0.00751
+   2  1  O     s  -0.21783
+   3  1  O     x  -0.00000
+   4  1  O     y  -0.18205
+   5  1  O     z   0.32661
+   6  2  H     s   0.87854
+   7  3  H     s  -0.07321
+
+ CREATED XYZ FILE OF MOLECULAR COORDINATES - example17_h2ocub.xyz                                            
+
+
+ CUBE FILE HEADERS
+
+  Water                                  
+ SCF Molecular Orbitals
+  -3   -6.000000   -7.430930   -6.000000
+  50    0.244898    0.000000    0.000000
+  50    0.000000    0.303303    0.000000
+  50    0.000000    0.000000    0.267518
+   8    8.000000    0.000000    0.000000    0.000000
+   1    1.000000    0.000000   -1.430930    1.108391
+   1    1.000000    0.000000    1.430930    1.108391
+   1   4
+
+
+ NORMALIZATION OF ORBITAL  4 IS:    0.999436
+ CUBE FILE FOR ORBITAL   4 CREATED AS example17_h2ocub-orb-004.cube                                   
+
+ NORMALIZATION OF ORBITAL  5 IS:    0.999978
+ CUBE FILE FOR ORBITAL   5 CREATED AS example17_h2ocub-orb-005.cube                                   
+
+ NORMALIZATION OF ORBITAL  6 IS:    0.999436
+ CUBE FILE FOR ORBITAL   6 CREATED AS example17_h2ocub-orb-006.cube                                   
+
+ NORMALIZATION OF ORBITAL  7 IS:    0.999978
+ CUBE FILE FOR ORBITAL   7 CREATED AS example17_h2ocub-orb-007.cube                                   
+
+ TIME FOR CUBE =   0.678
+
+ WORDS OF DYNAMIC MEMORY USED IN VB2000 CODE ONLY:        1437
+
+ STATISTICS OF CPU TIMES (SECONDS)
+ CPU TIME FOR INITIALIZATION        0.001
+ CPU TIME FOR MACROITERATION        0.716
+ TOTAL CPU TIME                     0.718
+

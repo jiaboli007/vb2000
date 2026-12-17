@@ -1,0 +1,17 @@
+As of version 3.0, the VB2000 development team decided not to support the
+VB2000 / Gaussian version anymore. There are a few reasons for this decision.
+
+1. As an open source program, VB2000 does not fit well with Gaussian.
+
+2. Gaussian stopped distributing source code a few years ago.
+
+3. Particularly, our team is no longer interested in maintaining Gaussian
+support as we do not use this program.
+
+If you are interested in using and/or developing an integration of VB2000 with
+Gaussian, please contact us. Although the source file vb2gau-so.src is no longer
+distributed, it is still available by personal request. Also, Gaussian support
+in the vb2000.src file is still present, on the lines starting with "CGAU",
+which must be uncommented to be enabled. We had versions of vb2gau-so.src
+compatible with Gaussian09 and Gaussian16, but they haven't been tested for a
+long time. 

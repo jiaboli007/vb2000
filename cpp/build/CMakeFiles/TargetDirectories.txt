@@ -1,0 +1,4 @@
+/home/kali/VB2000/Dev/vb2000/cpp/build/CMakeFiles/vb2000.dir
+/home/kali/VB2000/Dev/vb2000/cpp/build/CMakeFiles/test.dir
+/home/kali/VB2000/Dev/vb2000/cpp/build/CMakeFiles/edit_cache.dir
+/home/kali/VB2000/Dev/vb2000/cpp/build/CMakeFiles/rebuild_cache.dir

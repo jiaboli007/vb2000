@@ -1,0 +1,44 @@
+#!/bin/sh
+# Run the C++ VB2000 on JOB.inp in a scratch directory (replacement of the csh script ../runvb).
+#
+#   runvb JOB > JOB.out 2>&1 &
+#
+# Environment (all optional):
+#   VB2000PATH   directory containing BASET, MAP and VBOLIB   (default: parent of the cpp directory)
+#   VB2000_EXE   the executable                               (default: cpp/build/vb2000)
+#   SCR          scratch directory for the run                (default: /tmp)
+#   USERSCR      where orbital/cube/... products are saved    (default: $HOME/scr)
+here=$(cd "$(dirname "$0")" && pwd)
+VB2000PATH=${VB2000PATH:-$(cd "$here/../.." && pwd)}
+EXE=${VB2000_EXE:-$here/../build/vb2000}
+SCR=${SCR:-/tmp}
+USERSCR=${USERSCR:-$HOME/scr}
+export VB2000PATH
+
+job=${1%.inp}
+[ -f "$job.inp" ] || { echo "runvb: $job.inp not found" >&2; exit 8; }
+[ -x "$EXE" ] || { echo "runvb: executable $EXE not found; build it first" >&2; exit 8; }
+mkdir -p "$USERSCR"
+
+echo "----- VB2000 execution script 'runvb' -----"
+echo "This job is running on host $(hostname) under $(uname) at $(date)"
+echo "VB2000 temporary binary files will be written to $SCR"
+echo "VB2000 supplementary output files will be written to $USERSCR"
+cp "$job.inp" "$SCR/"
+[ -f "$job.orb" ] && cp "$job.orb" "$SCR/"
+cd "$SCR" || exit 8
+base=$(basename "$job")
+"$EXE" "$base"
+status=$?
+
+# keep the products worth keeping, delete the large scratch files
+for ext in V84 V89 vec vinit vlmo vmos mol molden mkl ovl; do
+    [ -f "$base.$ext" ] && mv "$base.$ext" "$USERSCR/"
+done
+[ -f "$base.plt" ] && mv "$base.plt" "$USERSCR/$base.orb"   # pltorb file is called .orb outside VB2000
+for pat in "$base"*.xyz "$base"-*.cube "$base"-*.grd "$base"-*.csv; do
+    [ -f "$pat" ] && mv "$pat" "$USERSCR/"
+done
+rm -f "$base".*
+date
+exit $status

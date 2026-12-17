@@ -1,0 +1,1903 @@
+
+ **************************************************************
+ *                                                            *
+ *                        V B 2 0 0 0                         *
+ *                                                            *
+ * An ab initio Valence-Bond Program Based on the Generalized *
+ *    Product Function Method and the Algebrant Algorithm     *
+ *                                                            *
+ *                 Version 3.0 September 2021                 *
+ *                     Stand-alone Version                    *
+ *                Compiler: GCC version 11.4.0                *
+ *                                                            *
+ *     Memory =  2500000 for MAP file up to 14 electrons      *
+ *                                                            *
+ *        Jiabo Li(1), Brian Duke(2), Roy McWeeny(3),         *
+ *      David W.O. de Sousa(4) and Rodrigo S. Bitzer(4)       *
+ *                                                            *
+ *        (1) ChemXAI Inc, 53 Barry Lane, Syosset             *
+ *                     NY 11791,  USA                         *
+ *                                                            *
+ * (2) Monash University Institute of Pharmaceutical Sciences,*
+ *          Monash University, 381 Royal Pde, Parkville,      *
+ *                    Victoria, 3052, Australia               *
+ *                                                            *
+ *      (3) Department of Chemistry, University of Pisa,      *
+ *                      56100 Pisa, Italy                     *
+ *                                                            *
+ *      (4) Instituto de Quimica, Universidade Federal do     *
+ *                    Rio de Janeiro, Brazil                  *
+ *                                                            *
+ *  Reference for the software:                               *
+ *    Jiabo Li, Brian Duke, Roy McWeeny, David W.O. de Sousa, *
+ *    and Rodrigo S. Bitzer, VB2000 Version  3.0,             *
+ *    SciNet Technologies, San Diego, CA, 2013.               *
+ *                                                            *
+ *  References for the theory:                                *
+ *   General:                                                 *
+ *    Jiabo Li, and Roy McWeeny, "VB2000: Pushing Valence     *
+ *    Bond Theory to New Limits", Int. J. Quantum Chem.,      *
+ *    89(2002)208-216.                                        *
+ *                                                            *
+ *   Spin densities:-                                         *
+ *    Jiabo Li, Brian J. Duke, Thomas M. Klapoetke, and Roy   *
+ *    McWeeny, Spin-Density of Spin-Free Valence Bond Wave    *
+ *    Functions and Its Implementation in VB2000. J. Theor.   *
+ *    Comp. Chem. 7(2008)853-867.                             *
+ *                                                            *
+ *   Spin coupled - n electrons in m orbitals:-               *
+ *    Peter B. Karadakov, David L. Cooper, Brian J. Duke,     *
+ *    and Jiabo Li, Spin-Coupled Theory for N Electrons in    *
+ *    M Orbitals Active Spaces,  J. Phys. Chem. A, 116,       *
+ *    7238 - 7244, 2012                                       *
+ *                                                            *
+ *     Copyright (C) 2018 GNU General Public License          *
+ **************************************************************
+
+ JOB NAME IS extra10_c2h6vb18                                                
+
+ VB2000 DIRECTORY IS: /home/kali/VB2000/vb2000                                                        
+ MAXIMUM DYNAMIC MEMORY IS:        6500000
+
+ Input of molecule
+ =================
+ #! VB(18)/D95 PRINTALL                                                          
+                                                                                 
+ Title: TEST C2H6 (7 SIGMA BONDS)                                                       
+
+ Charge =  0 Multiplicity =  1
+
+ BASIS SET FILE IS: /home/kali/VB2000/vb2000/BASET/D95                                              
+
+ Cartesian coordinates of atoms in Angstrom
+ ----------------------------------------------------
+                    X             Y             Z   
+
+  C     6.0      0.000000      0.000000      0.000000
+  C     6.0      0.000000      0.000000      1.540011
+  H     1.0      1.027669      0.000000     -0.363311
+  H     1.0     -0.513834     -0.889987     -0.363311
+  H     1.0     -0.513834      0.889987     -0.363311
+  H     1.0     -1.027669      0.000000      1.903322
+  H     1.0      0.513834      0.889987      1.903322
+  H     1.0      0.513834     -0.889987      1.903322
+ ----------------------------------------------------
+
+ Total number of two-electron integrals =       114765
+ Time for integral evaluation                    0.078
+
+ SKIPPED INTEGRALS =                             23403
+ Number of iter =     13, DMAX =        0.000009389555
+ Final Hartree-Fock Energy =          -79.205469026970
+
+ Molecular orbitals by HF method
+ ===============================================================================
+ MO#                       1         2         3         4         5         6
+ E(a.u.)             -11.214   -11.213    -1.020    -0.839    -0.600    -0.600
+ -------------------------------------------------------------------------------
+
+   1  1  C     s     0.42485  -0.42492   0.08914   0.07850   0.00000  -0.00000
+   2  1  C     s     0.30924  -0.30935   0.11986   0.10612   0.00000  -0.00000
+   3  1  C     s     0.00367  -0.00339  -0.31663  -0.27994  -0.00000   0.00000
+   4  1  C     s    -0.00067   0.00116  -0.25798  -0.32464   0.00000   0.00000
+   5  1  C     x    -0.00000  -0.00000   0.00000   0.00000  -0.00000   0.36705
+   6  1  C     y    -0.00000  -0.00000  -0.00000  -0.00000   0.36705   0.00000
+   7  1  C     z     0.00029   0.00020  -0.06324   0.14171  -0.00000  -0.00000
+   8  1  C     x    -0.00000   0.00000  -0.00000   0.00000  -0.00000   0.08034
+   9  1  C     y     0.00000   0.00000   0.00000   0.00000   0.08034   0.00000
+  10  1  C     z     0.00001   0.00025   0.01050  -0.00564  -0.00000   0.00000
+  11  2  C     s     0.42485   0.42492   0.08914  -0.07850   0.00000   0.00000
+  12  2  C     s     0.30924   0.30935   0.11986  -0.10612   0.00000   0.00000
+  13  2  C     s     0.00367   0.00339  -0.31663   0.27994   0.00000  -0.00000
+  14  2  C     s    -0.00067  -0.00116  -0.25798   0.32464  -0.00000  -0.00000
+  15  2  C     x     0.00000  -0.00000  -0.00000   0.00000  -0.00000   0.36705
+  16  2  C     y    -0.00000   0.00000  -0.00000  -0.00000   0.36705   0.00000
+  17  2  C     z    -0.00029   0.00020   0.06324   0.14171   0.00000  -0.00000
+  18  2  C     x     0.00000   0.00000   0.00000   0.00000  -0.00000   0.08034
+  19  2  C     y    -0.00000  -0.00000  -0.00000   0.00000   0.08034   0.00000
+  20  2  C     z    -0.00001   0.00025  -0.01050  -0.00564   0.00000   0.00000
+  21  3  H     s     0.00029  -0.00035  -0.08594  -0.11570  -0.00000   0.17958
+  22  3  H     s     0.00019  -0.00011  -0.00375  -0.03785  -0.00000   0.12575
+  23  4  H     s     0.00029  -0.00035  -0.08594  -0.11570  -0.15552  -0.08979
+  24  4  H     s     0.00019  -0.00011  -0.00375  -0.03785  -0.10891  -0.06288
+  25  5  H     s     0.00029  -0.00035  -0.08594  -0.11570   0.15552  -0.08979
+  26  5  H     s     0.00019  -0.00011  -0.00375  -0.03785   0.10891  -0.06288
+  27  6  H     s     0.00029   0.00035  -0.08594   0.11570   0.00000  -0.17958
+  28  6  H     s     0.00019   0.00011  -0.00375   0.03785   0.00000  -0.12575
+  29  7  H     s     0.00029   0.00035  -0.08594   0.11570   0.15552   0.08979
+  30  7  H     s     0.00019   0.00011  -0.00375   0.03785   0.10891   0.06288
+  31  8  H     s     0.00029   0.00035  -0.08594   0.11570  -0.15552   0.08979
+  32  8  H     s     0.00019   0.00011  -0.00375   0.03785  -0.10891   0.06288
+
+ MO#                       7         8         9        10        11        12
+ E(a.u.)              -0.495    -0.486    -0.486     0.251     0.271     0.318
+ -------------------------------------------------------------------------------
+
+   1  1  C     s     0.00941  -0.00000   0.00000   0.04706  -0.04762   0.00000
+   2  1  C     s     0.01320  -0.00000   0.00000   0.06132  -0.06581   0.00000
+   3  1  C     s    -0.03661   0.00000  -0.00000  -0.01942   0.13199  -0.00000
+   4  1  C     s    -0.05323   0.00000  -0.00000  -2.37249   1.89116  -0.00000
+   5  1  C     x    -0.00000  -0.00000   0.37084  -0.00000   0.00000   0.09795
+   6  1  C     y     0.00000   0.37084   0.00000   0.00000  -0.00000   0.00000
+   7  1  C     z    -0.48114   0.00000  -0.00000  -0.06126  -0.08845  -0.00000
+   8  1  C     x    -0.00000  -0.00000   0.10331  -0.00000   0.00000   2.40416
+   9  1  C     y     0.00000   0.10331   0.00000  -0.00000  -0.00000   0.00000
+  10  1  C     z    -0.11577   0.00000  -0.00000  -1.57054  -0.77006   0.00000
+  11  2  C     s     0.00941  -0.00000   0.00000  -0.04706  -0.04762   0.00000
+  12  2  C     s     0.01320  -0.00000   0.00000  -0.06132  -0.06581   0.00000
+  13  2  C     s    -0.03661   0.00000  -0.00000   0.01942   0.13199  -0.00000
+  14  2  C     s    -0.05323   0.00000  -0.00000   2.37249   1.89116  -0.00000
+  15  2  C     x     0.00000   0.00000  -0.37084  -0.00000  -0.00000  -0.09795
+  16  2  C     y    -0.00000  -0.37084  -0.00000   0.00000   0.00000  -0.00000
+  17  2  C     z     0.48114  -0.00000   0.00000  -0.06126   0.08845   0.00000
+  18  2  C     x     0.00000   0.00000  -0.10331  -0.00000  -0.00000  -2.40416
+  19  2  C     y    -0.00000  -0.10331  -0.00000   0.00000   0.00000  -0.00000
+  20  2  C     z     0.11577  -0.00000   0.00000  -1.57054   0.77006  -0.00000
+  21  3  H     s     0.07770  -0.00000   0.21200  -0.00751   0.00171  -0.03401
+  22  3  H     s     0.09095  -0.00000   0.19717   0.13854  -0.90529  -1.58942
+  23  4  H     s     0.07770  -0.18360  -0.10600  -0.00751   0.00171   0.01701
+  24  4  H     s     0.09095  -0.17075  -0.09858   0.13854  -0.90528   0.79471
+  25  5  H     s     0.07770   0.18360  -0.10600  -0.00751   0.00171   0.01701
+  26  5  H     s     0.09095   0.17075  -0.09858   0.13854  -0.90528   0.79471
+  27  6  H     s     0.07770  -0.00000   0.21200   0.00751   0.00171  -0.03401
+  28  6  H     s     0.09095  -0.00000   0.19717  -0.13854  -0.90529  -1.58942
+  29  7  H     s     0.07770  -0.18360  -0.10600   0.00751   0.00171   0.01701
+  30  7  H     s     0.09095  -0.17075  -0.09858  -0.13854  -0.90528   0.79471
+  31  8  H     s     0.07770   0.18360  -0.10600   0.00751   0.00171   0.01701
+  32  8  H     s     0.09095   0.17075  -0.09858  -0.13854  -0.90528   0.79471
+
+ MO#                      13        14
+ E(a.u.)               0.318     0.372
+ -------------------------------------------------------------------------------
+
+   1  1  C     s    -0.00000   0.00000
+   2  1  C     s    -0.00000   0.00000
+   3  1  C     s     0.00000  -0.00000
+   4  1  C     s     0.00000  -0.00001
+   5  1  C     x    -0.00000  -0.13189
+   6  1  C     y     0.09795   0.00000
+   7  1  C     z     0.00000   0.00000
+   8  1  C     x    -0.00000  -1.28093
+   9  1  C     y     2.40416   0.00000
+  10  1  C     z    -0.00000   0.00001
+  11  2  C     s    -0.00000  -0.00000
+  12  2  C     s    -0.00000  -0.00000
+  13  2  C     s     0.00000   0.00000
+  14  2  C     s     0.00000   0.00001
+  15  2  C     x     0.00000  -0.13189
+  16  2  C     y    -0.09795   0.00000
+  17  2  C     z    -0.00000   0.00000
+  18  2  C     x     0.00000  -1.28093
+  19  2  C     y    -2.40416   0.00000
+  20  2  C     z     0.00000   0.00001
+  21  3  H     s     0.00000   0.11488
+  22  3  H     s     0.00000   1.50949
+  23  4  H     s     0.02946  -0.05744
+  24  4  H     s     1.37648  -0.75474
+  25  5  H     s    -0.02946  -0.05744
+  26  5  H     s    -1.37648  -0.75474
+  27  6  H     s     0.00000  -0.11488
+  28  6  H     s     0.00000  -1.50949
+  29  7  H     s     0.02946   0.05744
+  30  7  H     s     1.37648   0.75474
+  31  8  H     s    -0.02946   0.05744
+  32  8  H     s    -1.37648   0.75474
+
+
+                    PARAMETER LIMIT VALUES
+ Max. no. of atoms                    MAXCEN =    200
+ Max. no. of basis functions          MAXBFN =   1350
+ Max. no. of shells                   MAXSHL =    500
+ Max. no. of total primitives         MAXEXP =   4400
+ Max. no. of primitives per orbital   MAXPRM =     15
+ Max. no. of atoms * no. of orbitals  MAXNAB = 135000
+ Increase max basis set size by       NEXTRA =     20
+ Max. size for Rumer data             MAXST1 = 120000
+ Max. no. of orbitals in group        MAXNOB =    200
+ Max. no. of CUBE orbitals            MAXCUB =    100
+ Max. no. of groups                   MAXGRP =     49
+ BRILLMASK array sizes                MAXBLL =  12500
+
+ VBO LIB IS: /home/kali/VB2000/vb2000/VBOLIB/VBOLIBD95                                       
+
+ Localized molecular orbitals and the bond labels
+ ===============================================================================
+ LMO#                      1         2         3         4         5         6
+ E(a.u.)             -11.161   -11.161    -0.688    -0.657    -0.657    -0.657
+ Bond Label            1:(0)     2:(0)    2-1(1)    7-2(1)    5-1(1)    8-2(1)
+ -------------------------------------------------------------------------------
+
+   1  1  C     s    -0.60781   0.00140   0.03744  -0.00571  -0.03795  -0.00571
+   2  1  C     s    -0.44770   0.00217   0.06358  -0.00718  -0.06452  -0.00718
+   3  1  C     s     0.02516  -0.00675  -0.20944   0.01650   0.21184   0.01650
+   4  1  C     s     0.02989  -0.00135  -0.18973   0.05823   0.20633   0.05823
+   5  1  C     x     0.00000   0.00000  -0.00000   0.00109  -0.21301   0.00109
+   6  1  C     y     0.00000   0.00000  -0.00000   0.00189   0.36894  -0.00189
+   7  1  C     z    -0.00144  -0.01001  -0.43183   0.03259  -0.14811   0.03259
+   8  1  C     x     0.00000   0.00000  -0.00000   0.00663  -0.05301   0.00663
+   9  1  C     y     0.00000   0.00000  -0.00000   0.01148   0.09182  -0.01148
+  10  1  C     z    -0.00002   0.00084  -0.08936   0.03265  -0.02806   0.03265
+  11  2  C     s    -0.00140   0.60781   0.03744   0.03795   0.00571   0.03795
+  12  2  C     s    -0.00217   0.44770   0.06358   0.06452   0.00718   0.06452
+  13  2  C     s     0.00675  -0.02516  -0.20944  -0.21184  -0.01650  -0.21184
+  14  2  C     s     0.00135  -0.02989  -0.18973  -0.20633  -0.05823  -0.20633
+  15  2  C     x     0.00000   0.00000  -0.00000  -0.21301   0.00109  -0.21301
+  16  2  C     y     0.00000  -0.00000  -0.00000  -0.36894  -0.00189   0.36894
+  17  2  C     z    -0.01001  -0.00144   0.43183  -0.14811   0.03259  -0.14810
+  18  2  C     x    -0.00000   0.00000   0.00000  -0.05301   0.00663  -0.05301
+  19  2  C     y     0.00000  -0.00000  -0.00000  -0.09182  -0.01148   0.09182
+  20  2  C     z     0.00084  -0.00002   0.08936  -0.02806   0.03265  -0.02806
+  21  3  H     s     0.00923  -0.00014   0.01533   0.00972  -0.01907   0.00972
+  22  3  H     s     0.00142   0.00156   0.07273   0.01370  -0.05545   0.01370
+  23  4  H     s     0.00923  -0.00014   0.01533  -0.01836  -0.01907   0.00972
+  24  4  H     s     0.00142   0.00156   0.07274  -0.04815  -0.05545   0.01370
+  25  5  H     s     0.00923  -0.00014   0.01533   0.00972   0.32004  -0.01836
+  26  5  H     s     0.00142   0.00156   0.07274   0.01370   0.22421  -0.04815
+  27  6  H     s     0.00014  -0.00923   0.01533   0.01907  -0.00972   0.01907
+  28  6  H     s    -0.00156  -0.00142   0.07274   0.05545  -0.01370   0.05545
+  29  7  H     s     0.00014  -0.00923   0.01533  -0.32004  -0.00972   0.01907
+  30  7  H     s    -0.00156  -0.00142   0.07274  -0.22421  -0.01370   0.05545
+  31  8  H     s     0.00014  -0.00923   0.01533   0.01907   0.01836  -0.32004
+  32  8  H     s    -0.00156  -0.00142   0.07274   0.05545   0.04815  -0.22421
+
+ LMO#                      7         8         9
+ E(a.u.)              -0.657    -0.657    -0.657
+ Bond Label           6-2(1)    3-1(1)    4-1(1)
+ -------------------------------------------------------------------------------
+
+   1  1  C     s    -0.00571  -0.03795   0.03795
+   2  1  C     s    -0.00718  -0.06452   0.06452
+   3  1  C     s     0.01650   0.21184  -0.21184
+   4  1  C     s     0.05823   0.20633  -0.20633
+   5  1  C     x    -0.00219   0.42602   0.21301
+   6  1  C     y     0.00000  -0.00000   0.36894
+   7  1  C     z     0.03259  -0.14811   0.14811
+   8  1  C     x    -0.01326   0.10603   0.05301
+   9  1  C     y     0.00000  -0.00000   0.09182
+  10  1  C     z     0.03265  -0.02806   0.02806
+  11  2  C     s     0.03795   0.00571  -0.00571
+  12  2  C     s     0.06452   0.00718  -0.00718
+  13  2  C     s    -0.21184  -0.01650   0.01650
+  14  2  C     s    -0.20633  -0.05823   0.05823
+  15  2  C     x     0.42602  -0.00219  -0.00109
+  16  2  C     y     0.00000   0.00000  -0.00189
+  17  2  C     z    -0.14810   0.03259  -0.03259
+  18  2  C     x     0.10603  -0.01326  -0.00663
+  19  2  C     y     0.00000   0.00000  -0.01148
+  20  2  C     z    -0.02806   0.03265  -0.03265
+  21  3  H     s    -0.01836   0.32004   0.01907
+  22  3  H     s    -0.04815   0.22421   0.05545
+  23  4  H     s     0.00972  -0.01907  -0.32004
+  24  4  H     s     0.01370  -0.05545  -0.22421
+  25  5  H     s     0.00972  -0.01907   0.01907
+  26  5  H     s     0.01370  -0.05545   0.05545
+  27  6  H     s    -0.32004   0.01836   0.00972
+  28  6  H     s    -0.22421   0.04815   0.01370
+  29  7  H     s     0.01907  -0.00972  -0.01836
+  30  7  H     s     0.05545  -0.01370  -0.04815
+  31  8  H     s     0.01907  -0.00972   0.00972
+  32  8  H     s     0.05545  -0.01370   0.01370
+
+
+ Mulliken population of localized molecular orbitals
+ ===============================================================================
+ LMO#                      1         2         3         4         5         6
+ E(a.u.)             -11.161   -11.161    -0.688    -0.657    -0.657    -0.657
+ Bond Label            1:(0)     2:(0)    2-1(1)    7-2(1)    5-1(1)    8-2(1)
+ -------------------------------------------------------------------------------
+
+   1         C       2.00092  -0.00017   1.06631  -0.03677   1.18530  -0.03677
+   2         C      -0.00017   2.00092   1.06631   1.18530  -0.03677   1.18530
+   3         H      -0.00025   0.00000  -0.02210  -0.00108  -0.01821  -0.00108
+   4         H      -0.00025   0.00000  -0.02210   0.00067  -0.01821  -0.00108
+   5         H      -0.00025   0.00000  -0.02210  -0.00108   0.88940   0.00067
+   6         H       0.00000  -0.00025  -0.02210  -0.01821  -0.00108  -0.01821
+   7         H       0.00000  -0.00025  -0.02210   0.88940  -0.00108  -0.01821
+   8         H       0.00000  -0.00025  -0.02210  -0.01821   0.00067   0.88940
+
+ LMO#                      7         8         9
+ E(a.u.)              -0.657    -0.657    -0.657
+ Bond Label           6-2(1)    3-1(1)    4-1(1)
+ -------------------------------------------------------------------------------
+
+   1         C      -0.03677   1.18530   1.18530
+   2         C       1.18530  -0.03677  -0.03677
+   3         H       0.00067   0.88940  -0.01821
+   4         H      -0.00108  -0.01821   0.88940
+   5         H      -0.00108  -0.01821  -0.01821
+   6         H       0.88940   0.00067  -0.00108
+   7         H      -0.01821  -0.00108   0.00067
+   8         H      -0.01821  -0.00108  -0.00108
+
+
+ PARTITIONING OF LMOs INTO GROUPS ($LMOGRPMODIFY)
+ ================================================
+ LMO#     1  2  3  4  5  6  7  8  9
+ Group#   1  1  1  1  1  1  1  1  1
+ Split    0  0  0  0  0  0  0  0  0
+
+
+ Initial guess of orbitals
+ ===============================================================================
+ ORBITAL#                  1         2         3         4         5         6
+ Bond Label            1:(0)     2:(0)    2-1(1)    7-2(1)    5-1(1)    8-2(1)
+ -------------------------------------------------------------------------------
+
+   1  1  C     s    -0.60781   0.00140   0.03744  -0.00571  -0.03795  -0.00571
+   2  1  C     s    -0.44770   0.00217   0.06358  -0.00718  -0.06452  -0.00718
+   3  1  C     s     0.02516  -0.00675  -0.20944   0.01650   0.21184   0.01650
+   4  1  C     s     0.02989  -0.00135  -0.18973   0.05823   0.20633   0.05823
+   5  1  C     x     0.00000   0.00000  -0.00000   0.00109  -0.21301   0.00109
+   6  1  C     y     0.00000   0.00000  -0.00000   0.00189   0.36894  -0.00189
+   7  1  C     z    -0.00144  -0.01001  -0.43183   0.03259  -0.14811   0.03259
+   8  1  C     x     0.00000   0.00000  -0.00000   0.00663  -0.05301   0.00663
+   9  1  C     y     0.00000   0.00000  -0.00000   0.01148   0.09182  -0.01148
+  10  1  C     z    -0.00002   0.00084  -0.08936   0.03265  -0.02806   0.03265
+  11  2  C     s    -0.00140   0.60781   0.03744   0.03795   0.00571   0.03795
+  12  2  C     s    -0.00217   0.44770   0.06358   0.06452   0.00718   0.06452
+  13  2  C     s     0.00675  -0.02516  -0.20944  -0.21184  -0.01650  -0.21184
+  14  2  C     s     0.00135  -0.02989  -0.18973  -0.20633  -0.05823  -0.20633
+  15  2  C     x     0.00000   0.00000  -0.00000  -0.21301   0.00109  -0.21301
+  16  2  C     y     0.00000  -0.00000  -0.00000  -0.36894  -0.00189   0.36894
+  17  2  C     z    -0.01001  -0.00144   0.43183  -0.14811   0.03259  -0.14810
+  18  2  C     x    -0.00000   0.00000   0.00000  -0.05301   0.00663  -0.05301
+  19  2  C     y     0.00000  -0.00000  -0.00000  -0.09182  -0.01148   0.09182
+  20  2  C     z     0.00084  -0.00002   0.08936  -0.02806   0.03265  -0.02806
+  21  3  H     s     0.00923  -0.00014   0.01533   0.00972  -0.01907   0.00972
+  22  3  H     s     0.00142   0.00156   0.07273   0.01370  -0.05545   0.01370
+  23  4  H     s     0.00923  -0.00014   0.01533  -0.01836  -0.01907   0.00972
+  24  4  H     s     0.00142   0.00156   0.07274  -0.04815  -0.05545   0.01370
+  25  5  H     s     0.00923  -0.00014   0.01533   0.00972   0.32004  -0.01836
+  26  5  H     s     0.00142   0.00156   0.07274   0.01370   0.22421  -0.04815
+  27  6  H     s     0.00014  -0.00923   0.01533   0.01907  -0.00972   0.01907
+  28  6  H     s    -0.00156  -0.00142   0.07274   0.05545  -0.01370   0.05545
+  29  7  H     s     0.00014  -0.00923   0.01533  -0.32004  -0.00972   0.01907
+  30  7  H     s    -0.00156  -0.00142   0.07274  -0.22421  -0.01370   0.05545
+  31  8  H     s     0.00014  -0.00923   0.01533   0.01907   0.01836  -0.32004
+  32  8  H     s    -0.00156  -0.00142   0.07274   0.05545   0.04815  -0.22421
+
+ ORBITAL#                  7         8         9
+ Bond Label           6-2(1)    3-1(1)    4-1(1)
+ -------------------------------------------------------------------------------
+
+   1  1  C     s    -0.00571  -0.03795   0.03795
+   2  1  C     s    -0.00718  -0.06452   0.06452
+   3  1  C     s     0.01650   0.21184  -0.21184
+   4  1  C     s     0.05823   0.20633  -0.20633
+   5  1  C     x    -0.00219   0.42602   0.21301
+   6  1  C     y     0.00000  -0.00000   0.36894
+   7  1  C     z     0.03259  -0.14811   0.14811
+   8  1  C     x    -0.01326   0.10603   0.05301
+   9  1  C     y     0.00000  -0.00000   0.09182
+  10  1  C     z     0.03265  -0.02806   0.02806
+  11  2  C     s     0.03795   0.00571  -0.00571
+  12  2  C     s     0.06452   0.00718  -0.00718
+  13  2  C     s    -0.21184  -0.01650   0.01650
+  14  2  C     s    -0.20633  -0.05823   0.05823
+  15  2  C     x     0.42602  -0.00219  -0.00109
+  16  2  C     y     0.00000   0.00000  -0.00189
+  17  2  C     z    -0.14810   0.03259  -0.03259
+  18  2  C     x     0.10603  -0.01326  -0.00663
+  19  2  C     y     0.00000   0.00000  -0.01148
+  20  2  C     z    -0.02806   0.03265  -0.03265
+  21  3  H     s    -0.01836   0.32004   0.01907
+  22  3  H     s    -0.04815   0.22421   0.05545
+  23  4  H     s     0.00972  -0.01907  -0.32004
+  24  4  H     s     0.01370  -0.05545  -0.22421
+  25  5  H     s     0.00972  -0.01907   0.01907
+  26  5  H     s     0.01370  -0.05545   0.05545
+  27  6  H     s    -0.32004   0.01836   0.00972
+  28  6  H     s    -0.22421   0.04815   0.01370
+  29  7  H     s     0.01907  -0.00972  -0.01836
+  30  7  H     s     0.05545  -0.01370  -0.04815
+  31  8  H     s     0.01907  -0.00972   0.00972
+  32  8  H     s     0.05545  -0.01370   0.01370
+
+
+      GENERAL CONTROLS ($GENCTL)
+ ======================================
+ Number of electron groups       =    1
+ Maximum macro-iterations        = 1000
+ Energy threshold           = 10**(- 6)
+ Restart calculation(0/1/2)      =    0
+ Group#                     1
+ Num. of electrons         18
+ Num. of spins              0
+ Num. of orbitals           9
+ Method#                    2
+
+ SYMBOLIC VB STRUCTURE(S) OF GROUP  1
+ STR. NO.       RUMER PATTERN  
+    1           1  1   2  2   3  3   4  4   5  5   6  6   7  7   8  8   9  9
+
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ $WSTART IS  0.100
+
+ $DPWEIGHT IS            0.100D+07
+
+ $LENHANCE APPLIES WITH   1 CONDITIONS
+ GROUP =  1  ITER =  1 CMAX =  0.00693065431351
+ GROUP =  1  ITER =  2 CMAX =  0.00769719091821
+ GROUP =  1  ITER =  3 CMAX =  0.00800584054674
+ GROUP =  1  ITER =  4 CMAX =  0.00626171714945
+ GROUP =  1  ITER =  5 CMAX =  0.00819965622384
+ GROUP =  1  ITER =  6 CMAX =  0.00841647223535
+ GROUP =  1  ITER =  7 CMAX =  0.00557813784671
+ GROUP =  1  ITER =  8 CMAX =  0.00219419596417
+ GROUP =  1  ITER =  9 CMAX =  0.00047679416836
+
+ ENERGY AND DIFF OF MACROITER    1 =    -79.2054690270    -79.2054690270
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000431630042
+
+ ENERGY AND DIFF OF MACROITER    2 =    -79.2054690267      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000343333922
+
+ ENERGY AND DIFF OF MACROITER    3 =    -79.2054690267      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000292600457
+
+ ENERGY AND DIFF OF MACROITER    4 =    -79.2054690266      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000262779736
+
+ ENERGY AND DIFF OF MACROITER    5 =    -79.2054690266      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000243986413
+
+ ENERGY AND DIFF OF MACROITER    6 =    -79.2054690265      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000230744410
+
+ ENERGY AND DIFF OF MACROITER    7 =    -79.2054690264      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000220233723
+
+ ENERGY AND DIFF OF MACROITER    8 =    -79.2054690263      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000211121585
+
+ ENERGY AND DIFF OF MACROITER    9 =    -79.2054690262      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000202846210
+
+ ENERGY AND DIFF OF MACROITER   10 =    -79.2054690261      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000195209417
+
+ ENERGY AND DIFF OF MACROITER   11 =    -79.2054690260      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000192473496
+
+ ENERGY AND DIFF OF MACROITER   12 =    -79.2054690259      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000190336786
+
+ ENERGY AND DIFF OF MACROITER   13 =    -79.2054690259      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000209708564
+
+ ENERGY AND DIFF OF MACROITER   14 =    -79.2054690257      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000246952842
+
+ ENERGY AND DIFF OF MACROITER   15 =    -79.2054690255      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000265468039
+
+ ENERGY AND DIFF OF MACROITER   16 =    -79.2054690252      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000273786582
+
+ ENERGY AND DIFF OF MACROITER   17 =    -79.2054690250      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000276350045
+
+ ENERGY AND DIFF OF MACROITER   18 =    -79.2054690247      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000275592774
+
+ ENERGY AND DIFF OF MACROITER   19 =    -79.2054690244      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000272930174
+
+ ENERGY AND DIFF OF MACROITER   20 =    -79.2054690241      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000269222742
+
+ ENERGY AND DIFF OF MACROITER   21 =    -79.2054690237      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000265003234
+
+ ENERGY AND DIFF OF MACROITER   22 =    -79.2054690234      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000250857104
+
+ ENERGY AND DIFF OF MACROITER   23 =    -79.2054690231      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000211219492
+
+ ENERGY AND DIFF OF MACROITER   24 =    -79.2054690230      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000314385385
+
+ ENERGY AND DIFF OF MACROITER   25 =    -79.2054690223      0.0000000007
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000388970155
+
+ ENERGY AND DIFF OF MACROITER   26 =    -79.2054690216      0.0000000008
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000422535230
+
+ ENERGY AND DIFF OF MACROITER   27 =    -79.2054690208      0.0000000008
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000435284257
+
+ ENERGY AND DIFF OF MACROITER   28 =    -79.2054690199      0.0000000008
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000437201713
+
+ ENERGY AND DIFF OF MACROITER   29 =    -79.2054690191      0.0000000009
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000433468527
+
+ ENERGY AND DIFF OF MACROITER   30 =    -79.2054690182      0.0000000009
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000426866386
+
+ ENERGY AND DIFF OF MACROITER   31 =    -79.2054690172      0.0000000009
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000418908665
+
+ ENERGY AND DIFF OF MACROITER   32 =    -79.2054690162      0.0000000010
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000410414007
+
+ ENERGY AND DIFF OF MACROITER   33 =    -79.2054690152      0.0000000010
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000392725986
+
+ ENERGY AND DIFF OF MACROITER   34 =    -79.2054690142      0.0000000010
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000273295236
+
+ ENERGY AND DIFF OF MACROITER   35 =    -79.2054690141      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000486363171
+
+ ENERGY AND DIFF OF MACROITER   36 =    -79.2054690122      0.0000000019
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000602176714
+
+ ENERGY AND DIFF OF MACROITER   37 =    -79.2054690101      0.0000000021
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000646084234
+
+ ENERGY AND DIFF OF MACROITER   38 =    -79.2054690080      0.0000000022
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000655427979
+
+ ENERGY AND DIFF OF MACROITER   39 =    -79.2054690058      0.0000000022
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000648199809
+
+ ENERGY AND DIFF OF MACROITER   40 =    -79.2054690035      0.0000000023
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000633271081
+
+ ENERGY AND DIFF OF MACROITER   41 =    -79.2054690012      0.0000000023
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000615050180
+
+ ENERGY AND DIFF OF MACROITER   42 =    -79.2054689989      0.0000000023
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000595721564
+
+ ENERGY AND DIFF OF MACROITER   43 =    -79.2054689965      0.0000000024
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000576352505
+
+ ENERGY AND DIFF OF MACROITER   44 =    -79.2054689941      0.0000000024
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000549881935
+
+ ENERGY AND DIFF OF MACROITER   45 =    -79.2054689918      0.0000000024
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000376470721
+
+ ENERGY AND DIFF OF MACROITER   46 =    -79.2054689914      0.0000000004
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000648128906
+
+ ENERGY AND DIFF OF MACROITER   47 =    -79.2054689872      0.0000000042
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000785455093
+
+ ENERGY AND DIFF OF MACROITER   48 =    -79.2054689828      0.0000000044
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000829626394
+
+ ENERGY AND DIFF OF MACROITER   49 =    -79.2054689783      0.0000000045
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000829207095
+
+ ENERGY AND DIFF OF MACROITER   50 =    -79.2054689739      0.0000000045
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000807672971
+
+ ENERGY AND DIFF OF MACROITER   51 =    -79.2054689694      0.0000000045
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000776769265
+
+ ENERGY AND DIFF OF MACROITER   52 =    -79.2054689650      0.0000000044
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000742403959
+
+ ENERGY AND DIFF OF MACROITER   53 =    -79.2054689606      0.0000000043
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000707524109
+
+ ENERGY AND DIFF OF MACROITER   54 =    -79.2054689564      0.0000000043
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000673561252
+
+ ENERGY AND DIFF OF MACROITER   55 =    -79.2054689522      0.0000000042
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000636004019
+
+ ENERGY AND DIFF OF MACROITER   56 =    -79.2054689481      0.0000000041
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000489649695
+
+ ENERGY AND DIFF OF MACROITER   57 =    -79.2054689473      0.0000000008
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000694950531
+
+ ENERGY AND DIFF OF MACROITER   58 =    -79.2054689406      0.0000000068
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000815283742
+
+ ENERGY AND DIFF OF MACROITER   59 =    -79.2054689337      0.0000000069
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000847838088
+
+ ENERGY AND DIFF OF MACROITER   60 =    -79.2054689269      0.0000000068
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000837102541
+
+ ENERGY AND DIFF OF MACROITER   61 =    -79.2054689204      0.0000000066
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000805359819
+
+ ENERGY AND DIFF OF MACROITER   62 =    -79.2054689140      0.0000000063
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000764354879
+
+ ENERGY AND DIFF OF MACROITER   63 =    -79.2054689080      0.0000000061
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000720301769
+
+ ENERGY AND DIFF OF MACROITER   64 =    -79.2054689021      0.0000000058
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000676436587
+
+ ENERGY AND DIFF OF MACROITER   65 =    -79.2054688966      0.0000000056
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000634377081
+
+ ENERGY AND DIFF OF MACROITER   66 =    -79.2054688913      0.0000000053
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000592015496
+
+ ENERGY AND DIFF OF MACROITER   67 =    -79.2054688862      0.0000000051
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000561069547
+
+ ENERGY AND DIFF OF MACROITER   68 =    -79.2054688852      0.0000000010
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000595566831
+
+ ENERGY AND DIFF OF MACROITER   69 =    -79.2054688771      0.0000000081
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000670908822
+
+ ENERGY AND DIFF OF MACROITER   70 =    -79.2054688692      0.0000000079
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000686329428
+
+ ENERGY AND DIFF OF MACROITER   71 =    -79.2054688618      0.0000000075
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000671365072
+
+ ENERGY AND DIFF OF MACROITER   72 =    -79.2054688547      0.0000000070
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000641219455
+
+ ENERGY AND DIFF OF MACROITER   73 =    -79.2054688481      0.0000000066
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000604287488
+
+ ENERGY AND DIFF OF MACROITER   74 =    -79.2054688419      0.0000000062
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000578088433
+
+ ENERGY AND DIFF OF MACROITER   75 =    -79.2054688361      0.0000000058
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000576108182
+
+ ENERGY AND DIFF OF MACROITER   76 =    -79.2054688307      0.0000000054
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000572785605
+
+ ENERGY AND DIFF OF MACROITER   77 =    -79.2054688256      0.0000000051
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000568213588
+
+ ENERGY AND DIFF OF MACROITER   78 =    -79.2054688208      0.0000000048
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000558911897
+
+ ENERGY AND DIFF OF MACROITER   79 =    -79.2054688200      0.0000000009
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000553835069
+
+ ENERGY AND DIFF OF MACROITER   80 =    -79.2054688123      0.0000000077
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000550166701
+
+ ENERGY AND DIFF OF MACROITER   81 =    -79.2054688051      0.0000000072
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000546697908
+
+ ENERGY AND DIFF OF MACROITER   82 =    -79.2054687985      0.0000000066
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000542836336
+
+ ENERGY AND DIFF OF MACROITER   83 =    -79.2054687924      0.0000000061
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000538302110
+
+ ENERGY AND DIFF OF MACROITER   84 =    -79.2054687868      0.0000000056
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000532988782
+
+ ENERGY AND DIFF OF MACROITER   85 =    -79.2054687817      0.0000000052
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000526887277
+
+ ENERGY AND DIFF OF MACROITER   86 =    -79.2054687769      0.0000000048
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000520041722
+
+ ENERGY AND DIFF OF MACROITER   87 =    -79.2054687725      0.0000000044
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000512523356
+
+ ENERGY AND DIFF OF MACROITER   88 =    -79.2054687684      0.0000000041
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000504394788
+
+ ENERGY AND DIFF OF MACROITER   89 =    -79.2054687645      0.0000000038
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000494178079
+
+ ENERGY AND DIFF OF MACROITER   90 =    -79.2054687641      0.0000000005
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000485674737
+
+ ENERGY AND DIFF OF MACROITER   91 =    -79.2054687577      0.0000000064
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000477743760
+
+ ENERGY AND DIFF OF MACROITER   92 =    -79.2054687519      0.0000000058
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000469912550
+
+ ENERGY AND DIFF OF MACROITER   93 =    -79.2054687467      0.0000000052
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000461965248
+
+ ENERGY AND DIFF OF MACROITER   94 =    -79.2054687419      0.0000000047
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000453807675
+
+ ENERGY AND DIFF OF MACROITER   95 =    -79.2054687376      0.0000000043
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000445410038
+
+ ENERGY AND DIFF OF MACROITER   96 =    -79.2054687337      0.0000000039
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000436777836
+
+ ENERGY AND DIFF OF MACROITER   97 =    -79.2054687301      0.0000000036
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000427935552
+
+ ENERGY AND DIFF OF MACROITER   98 =    -79.2054687268      0.0000000033
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000418917122
+
+ ENERGY AND DIFF OF MACROITER   99 =    -79.2054687237      0.0000000031
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000409752723
+
+ ENERGY AND DIFF OF MACROITER  100 =    -79.2054687209      0.0000000028
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000399948250
+
+ ENERGY AND DIFF OF MACROITER  101 =    -79.2054687207      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000390803811
+
+ ENERGY AND DIFF OF MACROITER  102 =    -79.2054687158      0.0000000049
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000381921833
+
+ ENERGY AND DIFF OF MACROITER  103 =    -79.2054687115      0.0000000043
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000373143556
+
+ ENERGY AND DIFF OF MACROITER  104 =    -79.2054687077      0.0000000038
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000364406867
+
+ ENERGY AND DIFF OF MACROITER  105 =    -79.2054687042      0.0000000034
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000355692590
+
+ ENERGY AND DIFF OF MACROITER  106 =    -79.2054687012      0.0000000031
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000347001717
+
+ ENERGY AND DIFF OF MACROITER  107 =    -79.2054686984      0.0000000028
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000338344750
+
+ ENERGY AND DIFF OF MACROITER  108 =    -79.2054686959      0.0000000025
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000329736331
+
+ ENERGY AND DIFF OF MACROITER  109 =    -79.2054686936      0.0000000023
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000321192416
+
+ ENERGY AND DIFF OF MACROITER  110 =    -79.2054686915      0.0000000021
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000312726085
+
+ ENERGY AND DIFF OF MACROITER  111 =    -79.2054686895      0.0000000019
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000304223956
+
+ ENERGY AND DIFF OF MACROITER  112 =    -79.2054686895      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000296012839
+
+ ENERGY AND DIFF OF MACROITER  113 =    -79.2054686861      0.0000000034
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000287981566
+
+ ENERGY AND DIFF OF MACROITER  114 =    -79.2054686832      0.0000000029
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000280085929
+
+ ENERGY AND DIFF OF MACROITER  115 =    -79.2054686806      0.0000000026
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000272311425
+
+ ENERGY AND DIFF OF MACROITER  116 =    -79.2054686784      0.0000000023
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000264656801
+
+ ENERGY AND DIFF OF MACROITER  117 =    -79.2054686764      0.0000000020
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000257126432
+
+ ENERGY AND DIFF OF MACROITER  118 =    -79.2054686746      0.0000000018
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000249726704
+
+ ENERGY AND DIFF OF MACROITER  119 =    -79.2054686730      0.0000000016
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000242464278
+
+ ENERGY AND DIFF OF MACROITER  120 =    -79.2054686715      0.0000000014
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000235345274
+
+ ENERGY AND DIFF OF MACROITER  121 =    -79.2054686702      0.0000000013
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000228374013
+
+ ENERGY AND DIFF OF MACROITER  122 =    -79.2054686690      0.0000000012
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000221551758
+
+ ENERGY AND DIFF OF MACROITER  123 =    -79.2054686690     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000214899964
+
+ ENERGY AND DIFF OF MACROITER  124 =    -79.2054686669      0.0000000021
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000208398424
+
+ ENERGY AND DIFF OF MACROITER  125 =    -79.2054686652      0.0000000018
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000202040055
+
+ ENERGY AND DIFF OF MACROITER  126 =    -79.2054686636      0.0000000015
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000195823622
+
+ ENERGY AND DIFF OF MACROITER  127 =    -79.2054686623      0.0000000013
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000189750266
+
+ ENERGY AND DIFF OF MACROITER  128 =    -79.2054686611      0.0000000012
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000183821822
+
+ ENERGY AND DIFF OF MACROITER  129 =    -79.2054686601      0.0000000010
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000178040023
+
+ ENERGY AND DIFF OF MACROITER  130 =    -79.2054686591      0.0000000009
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000172406147
+
+ ENERGY AND DIFF OF MACROITER  131 =    -79.2054686583      0.0000000008
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000166920886
+
+ ENERGY AND DIFF OF MACROITER  132 =    -79.2054686576      0.0000000007
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000161584021
+
+ ENERGY AND DIFF OF MACROITER  133 =    -79.2054686569      0.0000000007
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000156416463
+
+ ENERGY AND DIFF OF MACROITER  134 =    -79.2054686569     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000151375859
+
+ ENERGY AND DIFF OF MACROITER  135 =    -79.2054686557      0.0000000012
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000146462149
+
+ ENERGY AND DIFF OF MACROITER  136 =    -79.2054686547      0.0000000010
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000141676164
+
+ ENERGY AND DIFF OF MACROITER  137 =    -79.2054686539      0.0000000009
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000137018709
+
+ ENERGY AND DIFF OF MACROITER  138 =    -79.2054686531      0.0000000007
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000132490199
+
+ ENERGY AND DIFF OF MACROITER  139 =    -79.2054686525      0.0000000006
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000128090545
+
+ ENERGY AND DIFF OF MACROITER  140 =    -79.2054686519      0.0000000006
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000123819146
+
+ ENERGY AND DIFF OF MACROITER  141 =    -79.2054686514      0.0000000005
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000119674936
+
+ ENERGY AND DIFF OF MACROITER  142 =    -79.2054686510      0.0000000004
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000115656441
+
+ ENERGY AND DIFF OF MACROITER  143 =    -79.2054686506      0.0000000004
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000111761749
+
+ ENERGY AND DIFF OF MACROITER  144 =    -79.2054686502      0.0000000004
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000108006838
+
+ ENERGY AND DIFF OF MACROITER  145 =    -79.2054686502     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000104352931
+
+ ENERGY AND DIFF OF MACROITER  146 =    -79.2054686496      0.0000000006
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000100801647
+
+ ENERGY AND DIFF OF MACROITER  147 =    -79.2054686490      0.0000000005
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000097353726
+
+ ENERGY AND DIFF OF MACROITER  148 =    -79.2054686486      0.0000000005
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000094009164
+
+ ENERGY AND DIFF OF MACROITER  149 =    -79.2054686482      0.0000000004
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000090767348
+
+ ENERGY AND DIFF OF MACROITER  150 =    -79.2054686479      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000087627182
+
+ ENERGY AND DIFF OF MACROITER  151 =    -79.2054686476      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000084587198
+
+ ENERGY AND DIFF OF MACROITER  152 =    -79.2054686473      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000081645635
+
+ ENERGY AND DIFF OF MACROITER  153 =    -79.2054686471      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000078800514
+
+ ENERGY AND DIFF OF MACROITER  154 =    -79.2054686469      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000076049658
+
+ ENERGY AND DIFF OF MACROITER  155 =    -79.2054686467      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000073401964
+
+ ENERGY AND DIFF OF MACROITER  156 =    -79.2054686467     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000070832414
+
+ ENERGY AND DIFF OF MACROITER  157 =    -79.2054686463      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000068341525
+
+ ENERGY AND DIFF OF MACROITER  158 =    -79.2054686461      0.0000000003
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000065929089
+
+ ENERGY AND DIFF OF MACROITER  159 =    -79.2054686458      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000063594374
+
+ ENERGY AND DIFF OF MACROITER  160 =    -79.2054686456      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000061336262
+
+ ENERGY AND DIFF OF MACROITER  161 =    -79.2054686455      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000059153358
+
+ ENERGY AND DIFF OF MACROITER  162 =    -79.2054686453      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000057044068
+
+ ENERGY AND DIFF OF MACROITER  163 =    -79.2054686452      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000055006660
+
+ ENERGY AND DIFF OF MACROITER  164 =    -79.2054686451      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000053039302
+
+ ENERGY AND DIFF OF MACROITER  165 =    -79.2054686449      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000051140093
+
+ ENERGY AND DIFF OF MACROITER  166 =    -79.2054686449      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000049313257
+
+ ENERGY AND DIFF OF MACROITER  167 =    -79.2054686449     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000047544330
+
+ ENERGY AND DIFF OF MACROITER  168 =    -79.2054686447      0.0000000002
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000045833039
+
+ ENERGY AND DIFF OF MACROITER  169 =    -79.2054686445      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000044178696
+
+ ENERGY AND DIFF OF MACROITER  170 =    -79.2054686444      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000042580329
+
+ ENERGY AND DIFF OF MACROITER  171 =    -79.2054686443      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000041036771
+
+ ENERGY AND DIFF OF MACROITER  172 =    -79.2054686442      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000039546723
+
+ ENERGY AND DIFF OF MACROITER  173 =    -79.2054686442      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000038108798
+
+ ENERGY AND DIFF OF MACROITER  174 =    -79.2054686441      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000036721554
+
+ ENERGY AND DIFF OF MACROITER  175 =    -79.2054686440      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000035383519
+
+ ENERGY AND DIFF OF MACROITER  176 =    -79.2054686440      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000034093203
+
+ ENERGY AND DIFF OF MACROITER  177 =    -79.2054686439      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000032852345
+
+ ENERGY AND DIFF OF MACROITER  178 =    -79.2054686439     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000031652908
+
+ ENERGY AND DIFF OF MACROITER  179 =    -79.2054686438      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000030494322
+
+ ENERGY AND DIFF OF MACROITER  180 =    -79.2054686438      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000029375810
+
+ ENERGY AND DIFF OF MACROITER  181 =    -79.2054686437      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000028296461
+
+ ENERGY AND DIFF OF MACROITER  182 =    -79.2054686437      0.0000000001
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000027255273
+
+ ENERGY AND DIFF OF MACROITER  183 =    -79.2054686436      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000026251192
+
+ ENERGY AND DIFF OF MACROITER  184 =    -79.2054686436      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000025283131
+
+ ENERGY AND DIFF OF MACROITER  185 =    -79.2054686435      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000024349991
+
+ ENERGY AND DIFF OF MACROITER  186 =    -79.2054686435      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000023450669
+
+ ENERGY AND DIFF OF MACROITER  187 =    -79.2054686435      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000022584069
+
+ ENERGY AND DIFF OF MACROITER  188 =    -79.2054686435      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000021750758
+
+ ENERGY AND DIFF OF MACROITER  189 =    -79.2054686435     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000020946312
+
+ ENERGY AND DIFF OF MACROITER  190 =    -79.2054686434      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000020170145
+
+ ENERGY AND DIFF OF MACROITER  191 =    -79.2054686434      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000019421574
+
+ ENERGY AND DIFF OF MACROITER  192 =    -79.2054686434      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000018699858
+
+ ENERGY AND DIFF OF MACROITER  193 =    -79.2054686433      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000018004219
+
+ ENERGY AND DIFF OF MACROITER  194 =    -79.2054686433      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000017333863
+
+ ENERGY AND DIFF OF MACROITER  195 =    -79.2054686433      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000016687990
+
+ ENERGY AND DIFF OF MACROITER  196 =    -79.2054686433      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000016065801
+
+ ENERGY AND DIFF OF MACROITER  197 =    -79.2054686433      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000015466508
+
+ ENERGY AND DIFF OF MACROITER  198 =    -79.2054686432      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000014889331
+
+ ENERGY AND DIFF OF MACROITER  199 =    -79.2054686432      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000014334343
+
+ ENERGY AND DIFF OF MACROITER  200 =    -79.2054686432     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000013799100
+
+ ENERGY AND DIFF OF MACROITER  201 =    -79.2054686432      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000013283107
+
+ ENERGY AND DIFF OF MACROITER  202 =    -79.2054686432      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000012785829
+
+ ENERGY AND DIFF OF MACROITER  203 =    -79.2054686432      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000012306706
+
+ ENERGY AND DIFF OF MACROITER  204 =    -79.2054686432      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000011845169
+
+ ENERGY AND DIFF OF MACROITER  205 =    -79.2054686432      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000011400647
+
+ ENERGY AND DIFF OF MACROITER  206 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000010972571
+
+ ENERGY AND DIFF OF MACROITER  207 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000010560381
+
+ ENERGY AND DIFF OF MACROITER  208 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000010163528
+
+ ENERGY AND DIFF OF MACROITER  209 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000009781471
+
+ ENERGY AND DIFF OF MACROITER  210 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000009414107
+
+ ENERGY AND DIFF OF MACROITER  211 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000009060069
+
+ ENERGY AND DIFF OF MACROITER  212 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000008718979
+
+ ENERGY AND DIFF OF MACROITER  213 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000008390441
+
+ ENERGY AND DIFF OF MACROITER  214 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000008074053
+
+ ENERGY AND DIFF OF MACROITER  215 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000007769413
+
+ ENERGY AND DIFF OF MACROITER  216 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000007476121
+
+ ENERGY AND DIFF OF MACROITER  217 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000007193785
+
+ ENERGY AND DIFF OF MACROITER  218 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000006922018
+
+ ENERGY AND DIFF OF MACROITER  219 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000006660445
+
+ ENERGY AND DIFF OF MACROITER  220 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000006408699
+
+ ENERGY AND DIFF OF MACROITER  221 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000006166635
+
+ ENERGY AND DIFF OF MACROITER  222 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000005933480
+
+ ENERGY AND DIFF OF MACROITER  223 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000005708957
+
+ ENERGY AND DIFF OF MACROITER  224 =    -79.2054686431      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000005492786
+
+ ENERGY AND DIFF OF MACROITER  225 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000005284687
+
+ ENERGY AND DIFF OF MACROITER  226 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000005084380
+
+ ENERGY AND DIFF OF MACROITER  227 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000004891593
+
+ ENERGY AND DIFF OF MACROITER  228 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000004706059
+
+ ENERGY AND DIFF OF MACROITER  229 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000004527515
+
+ ENERGY AND DIFF OF MACROITER  230 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000004355709
+
+ ENERGY AND DIFF OF MACROITER  231 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000004190395
+
+ ENERGY AND DIFF OF MACROITER  232 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000004031439
+
+ ENERGY AND DIFF OF MACROITER  233 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000003878395
+
+ ENERGY AND DIFF OF MACROITER  234 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000003731070
+
+ ENERGY AND DIFF OF MACROITER  235 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000003589270
+
+ ENERGY AND DIFF OF MACROITER  236 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000003452802
+
+ ENERGY AND DIFF OF MACROITER  237 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000003321477
+
+ ENERGY AND DIFF OF MACROITER  238 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000003195112
+
+ ENERGY AND DIFF OF MACROITER  239 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000003073524
+
+ ENERGY AND DIFF OF MACROITER  240 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002956542
+
+ ENERGY AND DIFF OF MACROITER  241 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002843993
+
+ ENERGY AND DIFF OF MACROITER  242 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002735715
+
+ ENERGY AND DIFF OF MACROITER  243 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002631602
+
+ ENERGY AND DIFF OF MACROITER  244 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002531393
+
+ ENERGY AND DIFF OF MACROITER  245 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002434954
+
+ ENERGY AND DIFF OF MACROITER  246 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002342153
+
+ ENERGY AND DIFF OF MACROITER  247 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002252860
+
+ ENERGY AND DIFF OF MACROITER  248 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002166950
+
+ ENERGY AND DIFF OF MACROITER  249 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002084297
+
+ ENERGY AND DIFF OF MACROITER  250 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000002004783
+
+ ENERGY AND DIFF OF MACROITER  251 =    -79.2054686430     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001928291
+
+ ENERGY AND DIFF OF MACROITER  252 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001854708
+
+ ENERGY AND DIFF OF MACROITER  253 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001783926
+
+ ENERGY AND DIFF OF MACROITER  254 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001715867
+
+ ENERGY AND DIFF OF MACROITER  255 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001650375
+
+ ENERGY AND DIFF OF MACROITER  256 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001587363
+
+ ENERGY AND DIFF OF MACROITER  257 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001526775
+
+ ENERGY AND DIFF OF MACROITER  258 =    -79.2054686430     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001468517
+
+ ENERGY AND DIFF OF MACROITER  259 =    -79.2054686430     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001412500
+
+ ENERGY AND DIFF OF MACROITER  260 =    -79.2054686430     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001358637
+
+ ENERGY AND DIFF OF MACROITER  261 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001306846
+
+ ENERGY AND DIFF OF MACROITER  262 =    -79.2054686430     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001257047
+
+ ENERGY AND DIFF OF MACROITER  263 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001209163
+
+ ENERGY AND DIFF OF MACROITER  264 =    -79.2054686430     -0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001163121
+
+ ENERGY AND DIFF OF MACROITER  265 =    -79.2054686430      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000001118849
+
+ DELOCALIZATION FOR VB ORBITALS OF GROUP  1
+ =============================================
+ VBO INDEX =  2 DELOCALIZATION =   0.00000
+
+ OVERLAP SUM  FOR VB ORBITALS OF GROUP  1
+ =============================================
+
+ OVERLAP MATRIX OF VB ORBITALS FOR GROUP   1
+
+        1      2      3      4      5      6      7      8      9
+ ==================================================================
+   1 1.0000
+   2-0.0000 1.0000
+   3-0.0000-0.0000 1.0000
+   4-0.0000-0.0000-0.0000 1.0000
+   5-0.0000 0.0000 0.0000 0.0000 1.0000
+   6-0.0000-0.0000-0.0000-0.0000 0.0000 1.0000
+   7-0.0000-0.0000-0.0000-0.0000 0.0000-0.0000 1.0000
+   8-0.0000 0.0000 0.0000 0.0000-0.0000 0.0000 0.0000 1.0000
+   9 0.0000-0.0000-0.0000-0.0000-0.0000-0.0000-0.0000 0.0000 1.0000
+
+ EIGENVALUES OF OVERLAP MATRIX OF VB ORBITALS
+ ============================================
+     0.1000D+01    0.1000D+01    0.1000D+01    0.1000D+01    0.1000D+01    0.1000D+01
+     0.1000D+01    0.1000D+01    0.1000D+01
+
+ ENERGY AND DIFF OF MACROITER  266 =    -79.2054686430     -0.0000000000
+
+ MULLIKEN CHARGES ON ATOMS
+ -------------------------
+  ATOM             CHARGE 
+
+    1            -0.51256
+    2            -0.51277
+    3             0.17088
+    4             0.17088
+    5             0.17088
+    6             0.17090
+    7             0.17090
+    8             0.17090
+
+ -------------------------
+
+
+ ORBITALS OF EACH ELECTRON GROUP IN AO BASIS: ORBITAL(GROUP)
+ ===========================================================================
+    Orbital#             1         2         3         4         5         6
+      Group#             1         1         1         1         1         1
+ ---------------------------------------------------------------------------
+  AO# LABELS
+   1  1  C     s  -0.60781  -0.00000   0.03746  -0.00569  -0.03795  -0.00569
+   2  1  C     s  -0.44770   0.00000   0.06362  -0.00714  -0.06452  -0.00714
+   3  1  C     s   0.02516  -0.00000  -0.20956   0.01639   0.21185   0.01639
+   4  1  C     s   0.02989   0.00000  -0.18975   0.05822   0.20633   0.05822
+   5  1  C     x   0.00000  -0.00000  -0.00000   0.00109  -0.21301   0.00109
+   6  1  C     y   0.00000  -0.00000  -0.00000   0.00189   0.36894  -0.00189
+   7  1  C     z  -0.00144   0.00000  -0.43200   0.03243  -0.14809   0.03243
+   8  1  C     x   0.00000   0.00000  -0.00000   0.00663  -0.05301   0.00663
+   9  1  C     y   0.00000  -0.00000  -0.00000   0.01148   0.09182  -0.01148
+  10  1  C     z  -0.00002   0.00000  -0.08934   0.03266  -0.02806   0.03266
+  11  2  C     s  -0.00190   0.60124   0.05756   0.05883   0.00440   0.05883
+  12  2  C     s  -0.00254   0.43792   0.07832   0.07982   0.00621   0.07981
+  13  2  C     s   0.00676   0.00349  -0.20982  -0.21221  -0.01648  -0.21221
+  14  2  C     s   0.00137  -0.00178  -0.19029  -0.20687  -0.05820  -0.20687
+  15  2  C     x   0.00000  -0.00000  -0.00000  -0.21301   0.00109  -0.21301
+  16  2  C     y   0.00000  -0.00000  -0.00000  -0.36894  -0.00189   0.36894
+  17  2  C     z  -0.01001  -0.00026   0.43180  -0.14815   0.03259  -0.14815
+  18  2  C     x  -0.00000  -0.00000   0.00000  -0.05301   0.00663  -0.05301
+  19  2  C     y   0.00000   0.00000  -0.00000  -0.09182  -0.01148   0.09182
+  20  2  C     z   0.00084  -0.00003   0.08935  -0.02806   0.03265  -0.02806
+  21  3  H     s   0.00923  -0.00000   0.01532   0.00971  -0.01907   0.00971
+  22  3  H     s   0.00142   0.00000   0.07276   0.01372  -0.05545   0.01372
+  23  4  H     s   0.00923  -0.00000   0.01532  -0.01836  -0.01907   0.00971
+  24  4  H     s   0.00142   0.00000   0.07276  -0.04812  -0.05545   0.01372
+  25  5  H     s   0.00923  -0.00000   0.01532   0.00971   0.32004  -0.01836
+  26  5  H     s   0.00142   0.00000   0.07276   0.01372   0.22421  -0.04812
+  27  6  H     s   0.00014  -0.00000   0.01517   0.01891  -0.00971   0.01891
+  28  6  H     s  -0.00156   0.00000   0.07271   0.05542  -0.01370   0.05542
+  29  7  H     s   0.00014  -0.00000   0.01517  -0.32020  -0.00971   0.01891
+  30  7  H     s  -0.00156   0.00000   0.07271  -0.22424  -0.01370   0.05542
+  31  8  H     s   0.00014  -0.00000   0.01517   0.01891   0.01837  -0.32020
+  32  8  H     s  -0.00156   0.00000   0.07271   0.05542   0.04815  -0.22424
+
+ ===========================================================================
+    Orbital#             7         8         9
+      Group#             1         1         1
+ ---------------------------------------------------------------------------
+  AO# LABELS
+   1  1  C     s  -0.00569  -0.03795   0.03795
+   2  1  C     s  -0.00714  -0.06452   0.06452
+   3  1  C     s   0.01639   0.21184  -0.21185
+   4  1  C     s   0.05822   0.20633  -0.20633
+   5  1  C     x  -0.00219   0.42602   0.21301
+   6  1  C     y   0.00000  -0.00000   0.36894
+   7  1  C     z   0.03243  -0.14809   0.14809
+   8  1  C     x  -0.01326   0.10603   0.05301
+   9  1  C     y   0.00000  -0.00000   0.09182
+  10  1  C     z   0.03266  -0.02806   0.02806
+  11  2  C     s   0.05883   0.00440  -0.00440
+  12  2  C     s   0.07981   0.00621  -0.00621
+  13  2  C     s  -0.21221  -0.01648   0.01648
+  14  2  C     s  -0.20687  -0.05820   0.05820
+  15  2  C     x   0.42601  -0.00219  -0.00109
+  16  2  C     y   0.00000   0.00000  -0.00189
+  17  2  C     z  -0.14815   0.03259  -0.03259
+  18  2  C     x   0.10603  -0.01326  -0.00663
+  19  2  C     y   0.00000   0.00000  -0.01148
+  20  2  C     z  -0.02806   0.03265  -0.03265
+  21  3  H     s  -0.01836   0.32004   0.01907
+  22  3  H     s  -0.04812   0.22421   0.05545
+  23  4  H     s   0.00971  -0.01907  -0.32004
+  24  4  H     s   0.01372  -0.05545  -0.22421
+  25  5  H     s   0.00971  -0.01907   0.01907
+  26  5  H     s   0.01372  -0.05545   0.05545
+  27  6  H     s  -0.32020   0.01837   0.00971
+  28  6  H     s  -0.22424   0.04815   0.01370
+  29  7  H     s   0.01891  -0.00971  -0.01837
+  30  7  H     s   0.05542  -0.01370  -0.04815
+  31  8  H     s   0.01891  -0.00971   0.00971
+  32  8  H     s   0.05542  -0.01370   0.01370
+
+
+ WORDS OF DYNAMIC MEMORY USED IN VB2000 CODE ONLY:      207228
+
+ STATISTICS OF CPU TIMES (SECONDS)
+ CPU TIME FOR INITIALIZATION        0.012
+ CPU TIME FOR MACROITERATION       16.156
+ TOTAL CPU TIME                    16.168
+

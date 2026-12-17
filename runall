@@ -1,0 +1,74 @@
+#!/bin/csh 
+# Copyright (C) 2018 Jiabo Li, Brian Duke, and Roy McWeeny
+#
+# This program is free software: you can redistribute it and/or modify
+# it under the terms of the GNU General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+# 
+# This program is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU General Public License for more details.
+# 
+# You should have received a copy of the GNU General Public License
+# along with this program.  If not, see <https://www.gnu.org/licenses/>.
+########################################################################
+#
+# Checks stand-alone tests if running in VB2000 directory
+#
+# Runs vb2000.exe or vb2000xxx,exe if run as "./runall xxx"
+# e.g "runall .2.8" runs vb2000.2.8.exe
+#
+# Create results directory
+if (! -d TEMPOUT ) then
+	mkdir TEMPOUT
+else
+	echo ""
+	echo "VB2000 will run examples 01-23 e tests 01-15 from .TESTINP/."
+	echo "If any of those jobs was already run and the corresponding"
+	echo "*.out file exists in .TEMPOUT/, this test will be skipped."
+	echo "If you want to rerun some test, please delete the *.out file"
+	echo "in .TEMPOUT/. You can do this right now."
+	echo ""
+	echo "Press ENTER when ready to go."
+	set ok = $<
+endif
+foreach file ( \
+example01_h2ovb  example02_h2ocas  example03_h2o86  \
+example04_c6h6v6  example05_c2h2sp  example06_c2h2bn  \
+example07_c2h210  example08_c2h412  example09_c2h614  \
+example10_tmm_t  example11_tmm_s  example12_etOH  \
+example13_bzGF14  example14_si4h6 example15_clmecl  \
+example16_react  example17_h2ocub example18_h3bovb  \
+example19_ohloc  example20_h2oloc  example21_c6h6sn  \
+example22_SCnm  example23_mcsc \
+\
+test01_321g  test02_321gs  test03_631g  test04_631gs  \
+test05_631gsp  test06_631gss  test07_631gsspp  \
+test08_augccd  test09_ccpvdz  test10_d95  test11_midi  \
+test12_sto3g  test13_tzvp  test14_v5z  test15_h13  )
+#
+	set filename = TEMPOUT/$file.out
+	if (!(-e "$filename")) then
+		cp ./TESTINP/$file.inp .
+		echo -n "running VB2000 file $file... "
+		./vb2000$1.exe $file >& $filename
+		echo "done."
+		rm -f $file.inp
+		rm -f $file.ED3
+		rm -f $file.V80
+		rm -f $file.V81
+		rm -f $file.V82
+		rm -f $file.V83
+		rm -f $file.V85
+		rm -f $file.V86
+		rm -f $file.V87
+		rm -f $file.V88
+		rm -f $file.V89
+		rm -f $file.output
+		rm -f $file.source
+		rm -f $file.TEMP*
+	endif
+end
+rm -f *.V84

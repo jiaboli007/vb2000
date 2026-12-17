@@ -1,0 +1,329 @@
+
+ **************************************************************
+ *                                                            *
+ *                        V B 2 0 0 0                         *
+ *                                                            *
+ * An ab initio Valence-Bond Program Based on the Generalized *
+ *    Product Function Method and the Algebrant Algorithm     *
+ *                                                            *
+ *                 Version 3.0 September 2021                 *
+ *                     Stand-alone Version                    *
+ *                Compiler: GCC version 11.4.0                *
+ *                                                            *
+ *     Memory =  2500000 for MAP file up to 14 electrons      *
+ *                                                            *
+ *        Jiabo Li(1), Brian Duke(2), Roy McWeeny(3),         *
+ *      David W.O. de Sousa(4) and Rodrigo S. Bitzer(4)       *
+ *                                                            *
+ *        (1) ChemXAI Inc, 53 Barry Lane, Syosset             *
+ *                     NY 11791,  USA                         *
+ *                                                            *
+ * (2) Monash University Institute of Pharmaceutical Sciences,*
+ *          Monash University, 381 Royal Pde, Parkville,      *
+ *                    Victoria, 3052, Australia               *
+ *                                                            *
+ *      (3) Department of Chemistry, University of Pisa,      *
+ *                      56100 Pisa, Italy                     *
+ *                                                            *
+ *      (4) Instituto de Quimica, Universidade Federal do     *
+ *                    Rio de Janeiro, Brazil                  *
+ *                                                            *
+ *  Reference for the software:                               *
+ *    Jiabo Li, Brian Duke, Roy McWeeny, David W.O. de Sousa, *
+ *    and Rodrigo S. Bitzer, VB2000 Version  3.0,             *
+ *    SciNet Technologies, San Diego, CA, 2013.               *
+ *                                                            *
+ *  References for the theory:                                *
+ *   General:                                                 *
+ *    Jiabo Li, and Roy McWeeny, "VB2000: Pushing Valence     *
+ *    Bond Theory to New Limits", Int. J. Quantum Chem.,      *
+ *    89(2002)208-216.                                        *
+ *                                                            *
+ *   Spin densities:-                                         *
+ *    Jiabo Li, Brian J. Duke, Thomas M. Klapoetke, and Roy   *
+ *    McWeeny, Spin-Density of Spin-Free Valence Bond Wave    *
+ *    Functions and Its Implementation in VB2000. J. Theor.   *
+ *    Comp. Chem. 7(2008)853-867.                             *
+ *                                                            *
+ *   Spin coupled - n electrons in m orbitals:-               *
+ *    Peter B. Karadakov, David L. Cooper, Brian J. Duke,     *
+ *    and Jiabo Li, Spin-Coupled Theory for N Electrons in    *
+ *    M Orbitals Active Spaces,  J. Phys. Chem. A, 116,       *
+ *    7238 - 7244, 2012                                       *
+ *                                                            *
+ *     Copyright (C) 2018 GNU General Public License          *
+ **************************************************************
+
+ JOB NAME IS extra43_h5scvb                                                  
+
+ VB2000 DIRECTORY IS: /home/kali/VB2000/vb2000                                                        
+ MAXIMUM DYNAMIC MEMORY IS:        6500000
+
+ Input of molecule
+ =================
+ #! SC(5)/STO-3G PRINTALL                                                        
+                                                                                 
+ Title: TMM TRIPLET                                                                     
+
+ Charge =  0 Multiplicity =  2
+
+ BASIS SET FILE IS: /home/kali/VB2000/vb2000/BASET/STO-3G                                           
+
+ Cartesian coordinates of atoms in Angstrom
+ ----------------------------------------------------
+                    X             Y             Z   
+
+  H     1.0      0.000000      0.000000      0.000000
+  H     1.0      0.000000      1.000000      0.000000
+  H     1.0      0.866025     -0.500000      0.000000
+  H     1.0     -0.866025     -0.500000      0.000000
+  H     1.0      2.000000      2.000000      2.000000
+ ----------------------------------------------------
+
+ Total number of two-electron integrals =          120
+ Time for integral evaluation                    0.001
+
+ SKIPPED INTEGRALS =                                 0
+ UNCONVERGED AFTER                  128 ITERATIONS
+ Number of iter =    129, DMAX =        0.000103250130
+ Final Hartree-Fock Energy =           -1.996304976043
+
+ Molecular orbitals by HF method
+ ===============================================================================
+ MO#                       1         2         3         4         5
+ E(a.u.)              -0.671    -0.142    -0.050     0.039     0.769
+ -------------------------------------------------------------------------------
+
+   1  1  H     s     0.51759   0.03485  -0.00833  -0.01490   1.38348
+   2  2  H     s     0.27525  -0.60933   0.02388  -0.67357  -0.66912
+   3  3  H     s     0.27955   0.27407   0.77018   0.37919  -0.67708
+   4  4  H     s     0.26846   0.31868  -0.79024   0.28651  -0.68441
+   5  5  H     s     0.01765  -0.73392  -0.06669   0.67559   0.02379
+
+
+                    PARAMETER LIMIT VALUES
+ Max. no. of atoms                    MAXCEN =    200
+ Max. no. of basis functions          MAXBFN =   1350
+ Max. no. of shells                   MAXSHL =    500
+ Max. no. of total primitives         MAXEXP =   4400
+ Max. no. of primitives per orbital   MAXPRM =     15
+ Max. no. of atoms * no. of orbitals  MAXNAB = 135000
+ Increase max basis set size by       NEXTRA =     20
+ Max. size for Rumer data             MAXST1 = 120000
+ Max. no. of orbitals in group        MAXNOB =    200
+ Max. no. of CUBE orbitals            MAXCUB =    100
+ Max. no. of groups                   MAXGRP =     49
+ BRILLMASK array sizes                MAXBLL =  12500
+
+ VBO LIB IS: /home/kali/VB2000/vb2000/VBOLIB/VBOLIBSTO-nG                                    
+
+ Localized molecular orbitals and the bond labels
+ ===============================================================================
+ LMO#                      1         2         3
+ E(a.u.)              -0.325    -0.294    -0.243
+ Bond Label           3-1(1)    4-1(1)     MC(1)
+ -------------------------------------------------------------------------------
+
+   1  1  H     s     0.34412  -0.33552  -0.19543
+   2  2  H     s     0.01697   0.04534  -0.66728
+   3  3  H     s     0.79921   0.29310   0.14763
+   4  4  H     s    -0.27827  -0.83651   0.14463
+   5  5  H     s    -0.25178   0.17896  -0.66931
+
+
+ Mulliken population of localized molecular orbitals
+ ===============================================================================
+ LMO#                      1         2         3
+ E(a.u.)              -0.325    -0.294    -0.243
+ Bond Label           3-1(1)    4-1(1)     MC(1)
+ -------------------------------------------------------------------------------
+
+   1         H       0.41950   0.39030   0.15087
+   2         H       0.00944  -0.01968   0.96528
+   3         H       1.47138  -0.00953  -0.01468
+   4         H      -0.02286   1.57478  -0.01377
+   5         H       0.12254   0.06413   0.91232
+
+ WARNING: MELEK != MELE(K)
+
+ PARTITIONING OF LMOs INTO GROUPS ($LMOGRPMODIFY)
+ ================================================
+ LMO#     1  2  3
+ Group#   1  1  1
+ Split    0  1  1
+
+
+ Initial guess of orbitals
+ ===============================================================================
+ ORBITAL#                  1         2         3         4         5
+ Bond Label          1->2(1)   2->1(1)   3->4(1)   4->3(1)   5->1(1)
+ -------------------------------------------------------------------------------
+
+   1  1  H     s     1.00000   0.00000   0.00000   0.00000   0.00000
+   2  2  H     s    -0.00000   1.00000  -0.00000  -0.00000  -0.00000
+   3  3  H     s    -0.00000   0.00000   1.00000  -0.00000   0.00000
+   4  4  H     s     0.00000  -0.00000  -0.00000   1.00000  -0.00000
+   5  5  H     s    -0.00000   0.00000   0.00000  -0.00000   1.00000
+
+
+      GENERAL CONTROLS ($GENCTL)
+ ======================================
+ Number of electron groups       =    1
+ Maximum macro-iterations        = 2000
+ Energy threshold           = 10**(-10)
+ Restart calculation(0/1/2)      =    0
+ Group#                     1
+ Num. of electrons          5
+ Num. of spins              1
+ Num. of orbitals           5
+ Method#                    3
+
+ SYMBOLIC VB STRUCTURE(S) OF GROUP  1
+ STR. NO.       RUMER PATTERN  
+    1           1  2   3  4   5
+    2           1  3   2  4   5
+    3           1  4   2  5   3
+    4           1  2   3  5   4
+    5           1  3   2  5   4
+
+
+ OVERLAP MATRIX OF VB ORBITALS FOR GROUP   1
+
+        1      2      3      4      5
+ ======================================
+   1 1.0000
+   2 0.4965 1.0000
+   3 0.4965 0.1822 1.0000
+   4 0.4965 0.1822 0.1822 1.0000
+   5 0.0065 0.0183 0.0076 0.0008 1.0000
+
+ EIGENVALUES OF OVERLAP MATRIX OF VB ORBITALS
+ ============================================
+     0.3031D+00    0.8170D+00    0.8178D+00    0.1001D+01    0.2061D+01
+
+ MAP FILE IS: /home/kali/VB2000/vb2000/MAP/MAP0501t                                           
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ $DPWEIGHT IS            0.100D-05
+
+ $LENHANCE APPLIES WITH   5 CONDITIONS
+ GROUP =  1  ITER =  1 CMAX =  0.09385050258549
+ GROUP =  1  ITER =  2 CMAX =  0.05423352510538
+ GROUP =  1  ITER =  3 CMAX =  0.03082003487135
+ GROUP =  1  ITER =  4 CMAX =  0.01100892162309
+ GROUP =  1  ITER =  5 CMAX =  0.00759372575424
+ GROUP =  1  ITER =  6 CMAX =  0.00392891479220
+ GROUP =  1  ITER =  7 CMAX =  0.00416781793076
+ GROUP =  1  ITER =  8 CMAX =  0.00174774074087
+ GROUP =  1  ITER =  9 CMAX =  0.07273129883768
+ GROUP =  1  ITER = 10 CMAX =  0.04469027699565
+ GROUP =  1  ITER = 11 CMAX =  0.08909783265518
+ GROUP =  1  ITER = 12 CMAX =  0.13155096516625
+ GROUP =  1  ITER = 13 CMAX =  0.11209890746371
+ GROUP =  1  ITER = 14 CMAX =  0.08558616094957
+ GROUP =  1  ITER = 15 CMAX =  0.10437132013990
+ VBSCF NOT CONVERGED. CMAX =  0.10437132013990 AFTER  16 ITERATIONS
+
+ ENERGY AND DIFF OF MACROITER    1 =     -2.4524219355     -2.4524219355
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00538124638456
+ GROUP =  1  ITER =  2 CMAX =  0.00771497967279
+ GROUP =  1  ITER =  3 CMAX =  0.01162109059239
+ GROUP =  1  ITER =  4 CMAX =  0.01492499061252
+ GROUP =  1  ITER =  5 CMAX =  0.01361963650975
+ GROUP =  1  ITER =  6 CMAX =  0.00792682553639
+ GROUP =  1  ITER =  7 CMAX =  0.00260555117465
+ GROUP =  1  ITER =  8 CMAX =  0.00073681250126
+ GROUP =  1  ITER =  9 CMAX =  0.00124442001638
+ GROUP =  1  ITER = 10 CMAX =  0.15007239677174
+ GROUP =  1  ITER = 11 CMAX =  0.00130752765300
+ GROUP =  1  ITER = 12 CMAX =  0.06997577055370
+ GROUP =  1  ITER = 13 CMAX =  0.00103158252765
+ GROUP =  1  ITER = 14 CMAX =  0.00097349060415
+ GROUP =  1  ITER = 15 CMAX =  0.00091613556349
+ VBSCF NOT CONVERGED. CMAX =  0.00091613556349 AFTER  16 ITERATIONS
+
+ ENERGY AND DIFF OF MACROITER    2 =     -2.4524940183     -0.0000720828
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000022645551
+
+ ENERGY AND DIFF OF MACROITER    3 =     -2.4524940183      0.0000000000
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00000022599657
+
+ DELOCALIZATION FOR VB ORBITALS OF GROUP  1
+ =============================================
+ VBO INDEX =  1 DELOCALIZATION =   0.02212
+ VBO INDEX =  2 DELOCALIZATION =   0.41623
+ VBO INDEX =  3 DELOCALIZATION =   0.40926
+ VBO INDEX =  4 DELOCALIZATION =   0.40965
+ VBO INDEX =  5 DELOCALIZATION =   0.00008
+
+ OVERLAP MATRIX OF VB ORBITALS FOR GROUP   1
+
+        1      2      3      4      5
+ ======================================
+   1 1.0000
+   2 0.0009 1.0000
+   3 0.0000-0.3606 1.0000
+   4 0.8612 0.0004-0.0001 1.0000
+   5 0.0093 0.0291-0.0017 0.0193 1.0000
+
+ EIGENVALUES OF OVERLAP MATRIX OF VB ORBITALS
+ ============================================
+     0.1388D+00    0.6383D+00    0.9993D+00    0.1362D+01    0.1862D+01
+
+ ====Normalized structure coefficients====
+  0.1444  0.3755 -0.8179 -0.2180  0.2182
+
+ ====Mulliken Weight (Chirgwin-Coulson)====
+ -0.0002 -0.0004  0.6743  0.1629  0.1633
+
+ ====Inverse Overlap Weight (Gallup-Norbeck)====
+  0.0068  0.0865  0.8835  0.0116  0.0116
+
+ ====Lowdin Weight====
+  0.0006  0.0020  0.8577  0.0652  0.0745
+
+ ====Hiberty Weight====
+  0.0225  0.1523  0.7225  0.0513  0.0514
+
+
+ ENERGY AND DIFF OF MACROITER    4 =     -2.4524940183      0.0000000000
+
+ MULLIKEN CHARGES ON ATOMS
+ -------------------------
+  ATOM             CHARGE 
+
+    1             0.03620
+    2            -0.01199
+    3            -0.01202
+    4            -0.01208
+    5            -0.00010
+
+ -------------------------
+
+
+ ORBITALS OF EACH ELECTRON GROUP IN AO BASIS: ORBITAL(GROUP)
+ ===========================================================================
+    Orbital#             1         2         3         4         5
+      Group#             1         1         1         1         1
+ ---------------------------------------------------------------------------
+  AO# LABELS
+   1  1  H     s   0.86522   0.00009   0.00002   0.13624  -0.00001
+   2  2  H     s   0.08584   0.89791  -0.41498   0.44190   0.00815
+   3  3  H     s   0.08579  -0.36345   0.90196   0.44250   0.00187
+   4  4  H     s   0.08591  -0.53296  -0.48688   0.44334  -0.00303
+   5  5  H     s  -0.00246   0.00920  -0.00045   0.00192   0.99980
+
+
+ WORDS OF DYNAMIC MEMORY USED IN VB2000 CODE ONLY:         621
+
+ STATISTICS OF CPU TIMES (SECONDS)
+ CPU TIME FOR INITIALIZATION        0.001
+ CPU TIME FOR MACROITERATION        0.045
+ TOTAL CPU TIME                     0.047
+

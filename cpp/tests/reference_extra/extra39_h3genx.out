@@ -1,0 +1,874 @@
+
+ **************************************************************
+ *                                                            *
+ *                        V B 2 0 0 0                         *
+ *                                                            *
+ * An ab initio Valence-Bond Program Based on the Generalized *
+ *    Product Function Method and the Algebrant Algorithm     *
+ *                                                            *
+ *                 Version 3.0 September 2021                 *
+ *                     Stand-alone Version                    *
+ *                Compiler: GCC version 11.4.0                *
+ *                                                            *
+ *     Memory =  2500000 for MAP file up to 14 electrons      *
+ *                                                            *
+ *        Jiabo Li(1), Brian Duke(2), Roy McWeeny(3),         *
+ *      David W.O. de Sousa(4) and Rodrigo S. Bitzer(4)       *
+ *                                                            *
+ *        (1) ChemXAI Inc, 53 Barry Lane, Syosset             *
+ *                     NY 11791,  USA                         *
+ *                                                            *
+ * (2) Monash University Institute of Pharmaceutical Sciences,*
+ *          Monash University, 381 Royal Pde, Parkville,      *
+ *                    Victoria, 3052, Australia               *
+ *                                                            *
+ *      (3) Department of Chemistry, University of Pisa,      *
+ *                      56100 Pisa, Italy                     *
+ *                                                            *
+ *      (4) Instituto de Quimica, Universidade Federal do     *
+ *                    Rio de Janeiro, Brazil                  *
+ *                                                            *
+ *  Reference for the software:                               *
+ *    Jiabo Li, Brian Duke, Roy McWeeny, David W.O. de Sousa, *
+ *    and Rodrigo S. Bitzer, VB2000 Version  3.0,             *
+ *    SciNet Technologies, San Diego, CA, 2013.               *
+ *                                                            *
+ *  References for the theory:                                *
+ *   General:                                                 *
+ *    Jiabo Li, and Roy McWeeny, "VB2000: Pushing Valence     *
+ *    Bond Theory to New Limits", Int. J. Quantum Chem.,      *
+ *    89(2002)208-216.                                        *
+ *                                                            *
+ *   Spin densities:-                                         *
+ *    Jiabo Li, Brian J. Duke, Thomas M. Klapoetke, and Roy   *
+ *    McWeeny, Spin-Density of Spin-Free Valence Bond Wave    *
+ *    Functions and Its Implementation in VB2000. J. Theor.   *
+ *    Comp. Chem. 7(2008)853-867.                             *
+ *                                                            *
+ *   Spin coupled - n electrons in m orbitals:-               *
+ *    Peter B. Karadakov, David L. Cooper, Brian J. Duke,     *
+ *    and Jiabo Li, Spin-Coupled Theory for N Electrons in    *
+ *    M Orbitals Active Spaces,  J. Phys. Chem. A, 116,       *
+ *    7238 - 7244, 2012                                       *
+ *                                                            *
+ *     Copyright (C) 2018 GNU General Public License          *
+ **************************************************************
+
+ JOB NAME IS extra39_h3genx                                                  
+
+ VB2000 DIRECTORY IS: /home/kali/VB2000/vb2000                                                        
+ MAXIMUM DYNAMIC MEMORY IS:        6500000
+
+ Input of molecule
+ =================
+ #! VB(4)/GEN PRINTALL SPHER                                                     
+                                                                                 
+ Title: H3- IV local                                                                    
+
+ Charge = -1 Multiplicity =  1
+
+ BASIS SET FILE IS: /home/kali/VB2000/vb2000/BASET/GENX                                             
+
+ Cartesian coordinates of atoms in Angstrom
+ ----------------------------------------------------
+                    X             Y             Z   
+
+  H     1.0      0.000000      0.000000      1.000000
+  H     1.0      0.000000      0.000000      0.000000
+  H     1.0      0.000000      0.000000     -1.000000
+ ----------------------------------------------------
+
+ Total number of two-electron integrals =        63650
+ Time for integral evaluation                    0.010
+
+ SKIPPED INTEGRALS =                            154330
+ Number of iter =     19, DMAX =        0.000006465145
+ Final Hartree-Fock Energy =           -1.591566194045
+
+ Molecular orbitals by HF method
+ ===============================================================================
+ MO#                       1         2         3         4         5         6
+ E(a.u.)              -0.335    -0.036     0.188     0.225     0.251     0.390
+ -------------------------------------------------------------------------------
+
+   1  1  H     s    -0.19340  -0.23168  -0.00735  -0.09651   0.03732  -0.02386
+   2  1  H     s    -0.20384  -0.43497  -1.89403  -1.06973  -0.50397   4.20014
+   3  1  H     s    -0.00730  -0.51639   6.74533   3.48760   8.28415  -5.94878
+   4  1  H     x    -0.00000  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000
+   5  1  H     y     0.00000  -0.00000   0.00000  -0.00000  -0.00000   0.00000
+   6  1  H     z     0.01291   0.00555   0.00759   0.00350  -0.00036   0.00359
+   7  1  H    xx    -0.02186  -0.00243  -1.05953  -0.62538  -0.25848   2.27408
+   8  1  H    yy    -0.02186  -0.00243  -1.05953  -0.62538  -0.25848   2.27408
+   9  1  H    zz    -0.01183   0.01466  -0.98598  -0.65883  -0.38698   2.06566
+  10  1  H    xy     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  11  1  H    xz     0.00000  -0.00000   0.00000  -0.00000   0.00000   0.00000
+  12  1  H    yz    -0.00000  -0.00000  -0.00000  -0.00000   0.00000  -0.00000
+  13  2  H     s    -0.27561   0.00000  -0.08329  -0.00000   0.03327  -0.08251
+  14  2  H     s    -0.24229  -0.00000   2.51979   0.00000   2.14926  -6.49566
+  15  2  H     s    -0.06024  -0.00000 -10.62710   0.00000 -18.39857   9.45887
+  16  2  H     x    -0.00000  -0.00000  -0.00000  -0.00000  -0.00000   0.00000
+  17  2  H     y     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  18  2  H     z     0.00000  -0.02703   0.00000  -0.01324  -0.00000  -0.00000
+  19  2  H    xx     0.04114  -0.00000   1.38765   0.00000   1.36998  -3.21798
+  20  2  H    yy     0.04114  -0.00000   1.38765   0.00000   1.36998  -3.21798
+  21  2  H    zz     0.01934  -0.00000   1.71297   0.00000   1.25451  -4.02367
+  22  2  H    xy    -0.00000   0.00000   0.00000  -0.00000  -0.00000   0.00000
+  23  2  H    xz     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  24  2  H    yz    -0.00000  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000
+  25  3  H     s    -0.19340   0.23168  -0.00735   0.09651   0.03732  -0.02386
+  26  3  H     s    -0.20384   0.43497  -1.89403   1.06973  -0.50397   4.20014
+  27  3  H     s    -0.00730   0.51639   6.74533  -3.48760   8.28415  -5.94878
+  28  3  H     x     0.00000   0.00000   0.00000  -0.00000   0.00000  -0.00000
+  29  3  H     y     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  30  3  H     z    -0.01291   0.00555  -0.00759   0.00350   0.00036  -0.00359
+  31  3  H    xx    -0.02186   0.00243  -1.05953   0.62538  -0.25848   2.27408
+  32  3  H    yy    -0.02186   0.00243  -1.05953   0.62538  -0.25848   2.27408
+  33  3  H    zz    -0.01183  -0.01466  -0.98598   0.65883  -0.38698   2.06566
+  34  3  H    xy    -0.00000  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000
+  35  3  H    xz     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  36  3  H    yz     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+
+ MO#                       7
+ E(a.u.)               0.462
+ -------------------------------------------------------------------------------
+
+   1  1  H     s    -0.00000
+   2  1  H     s    -0.00000
+   3  1  H     s     0.00000
+   4  1  H     x    -0.00219
+   5  1  H     y    -0.00383
+   6  1  H     z    -0.00000
+   7  1  H    xx    -0.00000
+   8  1  H    yy    -0.00000
+   9  1  H    zz    -0.00000
+  10  1  H    xy     0.00000
+  11  1  H    xz    -0.37723
+  12  1  H    yz    -0.66108
+  13  2  H     s     0.00000
+  14  2  H     s     0.00000
+  15  2  H     s    -0.00000
+  16  2  H     x     0.00000
+  17  2  H     y     0.00000
+  18  2  H     z    -0.00000
+  19  2  H    xx     0.00000
+  20  2  H    yy     0.00000
+  21  2  H    zz     0.00000
+  22  2  H    xy    -0.00000
+  23  2  H    xz    -0.02421
+  24  2  H    yz    -0.04243
+  25  3  H     s     0.00000
+  26  3  H     s    -0.00000
+  27  3  H     s     0.00000
+  28  3  H     x     0.00219
+  29  3  H     y     0.00383
+  30  3  H     z     0.00000
+  31  3  H    xx    -0.00000
+  32  3  H    yy    -0.00000
+  33  3  H    zz    -0.00000
+  34  3  H    xy    -0.00000
+  35  3  H    xz    -0.37723
+  36  3  H    yz    -0.66108
+
+
+                    PARAMETER LIMIT VALUES
+ Max. no. of atoms                    MAXCEN =    200
+ Max. no. of basis functions          MAXBFN =   1350
+ Max. no. of shells                   MAXSHL =    500
+ Max. no. of total primitives         MAXEXP =   4400
+ Max. no. of primitives per orbital   MAXPRM =     15
+ Max. no. of atoms * no. of orbitals  MAXNAB = 135000
+ Increase max basis set size by       NEXTRA =     20
+ Max. size for Rumer data             MAXST1 = 120000
+ Max. no. of orbitals in group        MAXNOB =    200
+ Max. no. of CUBE orbitals            MAXCUB =    100
+ Max. no. of groups                   MAXGRP =     49
+ BRILLMASK array sizes                MAXBLL =  12500
+
+ VBO LIB NOT AVAILABLE FOR BASIS SET                                                             GEN                 
+ ALL FUNCTIONALITY RELATED TO LIB VBO WILL BE DISABLED
+
+ Localized molecular orbitals and the bond labels
+ ===============================================================================
+ LMO#                      1         2
+ E(a.u.)              -0.186    -0.186
+ Bond Label           2-1(1)    3-2(1)
+ -------------------------------------------------------------------------------
+
+   1  1  H     s    -0.30058  -0.02707
+   2  1  H     s    -0.45171  -0.16343
+   3  1  H     s    -0.37031  -0.35998
+   4  1  H     x    -0.00000  -0.00000
+   5  1  H     y    -0.00000  -0.00000
+   6  1  H     z     0.01305  -0.00520
+   7  1  H    xx    -0.01717   0.01374
+   8  1  H    yy    -0.01717   0.01374
+   9  1  H    zz     0.00200   0.01873
+  10  1  H    xy     0.00000   0.00000
+  11  1  H    xz    -0.00000  -0.00000
+  12  1  H    yz    -0.00000  -0.00000
+  13  2  H     s    -0.19489   0.19489
+  14  2  H     s    -0.17133   0.17133
+  15  2  H     s    -0.04260   0.04260
+  16  2  H     x    -0.00000  -0.00000
+  17  2  H     y     0.00000   0.00000
+  18  2  H     z    -0.01912  -0.01912
+  19  2  H    xx     0.02909  -0.02909
+  20  2  H    yy     0.02909  -0.02909
+  21  2  H    zz     0.01368  -0.01368
+  22  2  H    xy     0.00000   0.00000
+  23  2  H    xz     0.00000   0.00000
+  24  2  H    yz    -0.00000  -0.00000
+  25  3  H     s     0.02707   0.30058
+  26  3  H     s     0.16343   0.45171
+  27  3  H     s     0.35998   0.37031
+  28  3  H     x     0.00000   0.00000
+  29  3  H     y     0.00000   0.00000
+  30  3  H     z    -0.00520   0.01305
+  31  3  H    xx    -0.01374   0.01717
+  32  3  H    yy    -0.01374   0.01717
+  33  3  H    zz    -0.01873  -0.00200
+  34  3  H    xy    -0.00000  -0.00000
+  35  3  H    xz     0.00000  -0.00000
+  36  3  H    yz     0.00000   0.00000
+
+
+ Mulliken population of localized molecular orbitals
+ ===============================================================================
+ LMO#                      1         2
+ E(a.u.)              -0.186    -0.186
+ Bond Label           2-1(1)    3-2(1)
+ -------------------------------------------------------------------------------
+
+   1         H       1.76283  -0.20472
+   2         H       0.44190   0.44190
+   3         H      -0.20472   1.76283
+
+
+ PARTITIONING OF LMOs INTO GROUPS ($LMOGRPMODIFY)
+ ================================================
+ LMO#     1  2
+ Group#   1  1
+ Split    1  1
+
+ WARNING: Initial orbital  5 undefined from DISLMO
+ Initial orbital
+ WARNING: Initial orbital  6 undefined from DISLMO
+ Initial orbital
+ WARNING: Initial orbital  7 undefined from DISLMO
+ Initial orbital
+ WARNING: Initial orbital  8 undefined from DISLMO
+ Initial orbital
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ Initial guess of orbitals
+ ===============================================================================
+ ORBITAL#                  1         2         3         4         5         6
+ Bond Label         AO TYPE   AO TYPE   AO TYPE   AO TYPE   AO TYPE           
+ -------------------------------------------------------------------------------
+
+   1  1  H     s    -0.00000  -0.00000   0.00000  -0.00000   0.00000   0.53585
+   2  1  H     s     1.00000  -0.00000  -0.00000   0.31713  -0.00000  -2.49130
+   3  1  H     s     0.00000  -0.00000  -0.00000   0.00000  -0.00000  -1.57251
+   4  1  H     x     0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+   5  1  H     y     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+   6  1  H     z     0.00000  -0.00000  -0.00000  -0.00000  -0.00000   0.11195
+   7  1  H    xx     0.00000  -0.00000  -0.00000  -0.00000  -0.00000   1.17624
+   8  1  H    yy     0.00000  -0.00000  -0.00000  -0.00000  -0.00000   1.17624
+   9  1  H    zz    -0.00000  -0.00000   0.00000  -0.00000  -0.00000   0.90737
+  10  1  H    xy     0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+  11  1  H    xz     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  12  1  H    yz     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  13  2  H     s     0.00000  -0.00000   0.00000  -0.00000  -0.00000   0.15111
+  14  2  H     s    -0.00000   1.00000   0.00000   0.73996   0.73996   3.10161
+  15  2  H     s    -0.00000   0.00000   0.00000   0.00000   0.00000  -1.88846
+  16  2  H     x     0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+  17  2  H     y     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  18  2  H     z    -0.00000  -0.00000   0.00000  -0.00000  -0.00000   0.01386
+  19  2  H    xx    -0.00000   0.00000  -0.00000   0.00000   0.00000  -0.16753
+  20  2  H    yy     0.00000   0.00000  -0.00000   0.00000   0.00000  -0.16753
+  21  2  H    zz    -0.00000  -0.00000  -0.00000  -0.00000  -0.00000   1.87239
+  22  2  H    xy     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  23  2  H    xz     0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+  24  2  H    yz     0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+  25  3  H     s    -0.00000  -0.00000  -0.00000  -0.00000  -0.00000   0.43402
+  26  3  H     s     0.00000   0.00000   1.00000   0.00000   0.31713  -2.62535
+  27  3  H     s     0.00000   0.00000  -0.00000   0.00000   0.00000  -0.56394
+  28  3  H     x     0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+  29  3  H     y     0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+  30  3  H     z    -0.00000  -0.00000   0.00000  -0.00000  -0.00000  -0.10397
+  31  3  H    xx     0.00000   0.00000  -0.00000   0.00000   0.00000   0.83023
+  32  3  H    yy     0.00000   0.00000   0.00000   0.00000   0.00000   0.83023
+  33  3  H    zz    -0.00000  -0.00000   0.00000  -0.00000  -0.00000   0.54674
+  34  3  H    xy     0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+  35  3  H    xz     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  36  3  H    yz     0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+
+ ORBITAL#                  7         8
+ Bond Label                           
+ -------------------------------------------------------------------------------
+
+   1  1  H     s    -0.05255   0.76413
+   2  1  H     s   -10.11498 -20.93286
+   3  1  H     s     7.77782   7.84458
+   4  1  H     x    -0.00000  -0.00000
+   5  1  H     y    -0.00000  -0.00000
+   6  1  H     z     0.05239   0.16733
+   7  1  H    xx    -4.08509  -6.11796
+   8  1  H    yy    -4.08509  -6.11796
+   9  1  H    zz    -3.36815  -4.24984
+  10  1  H    xy    -0.00000   0.00000
+  11  1  H    xz    -0.00000  -0.00000
+  12  1  H    yz    -0.00000   0.00000
+  13  2  H     s    -0.20291  -0.50912
+  14  2  H     s    12.95382  28.60170
+  15  2  H     s    -7.31947 -16.11963
+  16  2  H     x     0.00000   0.00000
+  17  2  H     y    -0.00000  -0.00000
+  18  2  H     z    -0.10334   0.04530
+  19  2  H    xx     4.30195   9.86501
+  20  2  H    yy     4.30195   9.86501
+  21  2  H    zz     9.25997  20.55128
+  22  2  H    xy     0.00000  -0.00000
+  23  2  H    xz     0.00000   0.00000
+  24  2  H    yz     0.00000   0.00000
+  25  3  H     s     0.70667   0.43132
+  26  3  H     s    -9.11555 -21.37097
+  27  3  H     s     0.25810  11.14092
+  28  3  H     x     0.00000   0.00000
+  29  3  H     y    -0.00000   0.00000
+  30  3  H     z    -0.11185  -0.14127
+  31  3  H    xx    -1.50526  -7.24885
+  32  3  H    yy    -1.50526  -7.24885
+  33  3  H    zz    -0.67939  -5.42848
+  34  3  H    xy    -0.00000   0.00000
+  35  3  H    xz    -0.00000  -0.00000
+  36  3  H    yz    -0.00000   0.00000
+
+
+      GENERAL CONTROLS ($GENCTL)
+ ======================================
+ Number of electron groups       =    2
+ Maximum macro-iterations        =  100
+ Energy threshold           = 10**(- 8)
+ Restart calculation(0/1/2)      =    0
+ Group#                     1  2
+ Num. of electrons          4  0
+ Num. of spins              0  0
+ Num. of orbitals           5  3
+ Method#                    2 99
+
+ SYMBOLIC VB STRUCTURE(S) OF GROUP  1
+ STR. NO.       RUMER PATTERN  
+    1           1  2   3  5
+    2           2  3   1  4
+
+ CALCULATE INITIAL STRUCTURE COEFFICIENTS
+
+ OVERLAP MATRIX OF VB ORBITALS FOR GROUP   1
+
+        1      2      3      4      5
+ ======================================
+   1 1.0000
+   2 0.7498 1.0000
+   3 0.3160 0.7498 1.0000
+   4 0.8719 0.9777 0.6550 1.0000
+   5 0.6550 0.9777 0.8719 0.9312 1.0000
+
+ EIGENVALUES OF OVERLAP MATRIX OF VB ORBITALS
+ ============================================
+    -0.3287D-15    0.2037D-16    0.1015D+00    0.7527D+00    0.4146D+01
+
+ MAP FILE IS: /home/kali/VB2000/vb2000/MAP/MAP0400t                                           
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ $DPWEIGHT IS            0.100D+00
+
+ $LENHANCE APPLIES WITH   5 CONDITIONS
+ GROUP =  1  ITER =  1 CMAX =  0.02792459969281
+ GROUP =  1  ITER =  2 CMAX =  0.02783366390148
+ GROUP =  1  ITER =  3 CMAX =  0.02363352826274
+ GROUP =  1  ITER =  4 CMAX =  0.01143636225945
+ GROUP =  1  ITER =  5 CMAX =  0.00718462028000
+ GROUP =  1  ITER =  6 CMAX =  0.00301813956118
+ GROUP =  1  ITER =  7 CMAX =  0.00018475025554
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER    1 =     -1.2030607707     -1.2030607707
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.02281044269356
+ GROUP =  1  ITER =  2 CMAX =  0.02424401831044
+ GROUP =  1  ITER =  3 CMAX =  0.02333788836455
+ GROUP =  1  ITER =  4 CMAX =  0.01968840016394
+ GROUP =  1  ITER =  5 CMAX =  0.01284112137008
+ GROUP =  1  ITER =  6 CMAX =  0.00295464441357
+ GROUP =  1  ITER =  7 CMAX =  0.00104659748898
+ GROUP =  1  ITER =  8 CMAX =  0.00074023144995
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER    2 =     -1.5930318684     -0.3899710977
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.03659340327405
+ GROUP =  1  ITER =  2 CMAX =  0.03241656874066
+ GROUP =  1  ITER =  3 CMAX =  0.03062736339754
+ GROUP =  1  ITER =  4 CMAX =  0.01757390977014
+ GROUP =  1  ITER =  5 CMAX =  0.00725189772265
+ GROUP =  1  ITER =  6 CMAX =  0.00156645637133
+ GROUP =  1  ITER =  7 CMAX =  0.00097868569488
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER    3 =     -1.6017743866     -0.0087425182
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.02239132243827
+ GROUP =  1  ITER =  2 CMAX =  0.03417690432880
+ GROUP =  1  ITER =  3 CMAX =  0.02345367141370
+ GROUP =  1  ITER =  4 CMAX =  0.01256889666734
+ GROUP =  1  ITER =  5 CMAX =  0.00382601187716
+ GROUP =  1  ITER =  6 CMAX =  0.00046148158846
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER    4 =     -1.6035284231     -0.0017540365
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.01991263459737
+ GROUP =  1  ITER =  2 CMAX =  0.02693770956904
+ GROUP =  1  ITER =  3 CMAX =  0.01607960312086
+ GROUP =  1  ITER =  4 CMAX =  0.00705897579304
+ GROUP =  1  ITER =  5 CMAX =  0.00158860212223
+ GROUP =  1  ITER =  6 CMAX =  0.00013746323501
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER    5 =     -1.6037147204     -0.0001862973
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.01405183118427
+ GROUP =  1  ITER =  2 CMAX =  0.01656663834945
+ GROUP =  1  ITER =  3 CMAX =  0.00939187022265
+ GROUP =  1  ITER =  4 CMAX =  0.00366453523927
+ GROUP =  1  ITER =  5 CMAX =  0.00082976192359
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER    6 =     -1.6036914890      0.0000232314
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00889863749912
+ GROUP =  1  ITER =  2 CMAX =  0.00961829722360
+ GROUP =  1  ITER =  3 CMAX =  0.00539996795934
+ GROUP =  1  ITER =  4 CMAX =  0.00196779537412
+ GROUP =  1  ITER =  5 CMAX =  0.00044693013535
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER    7 =     -1.6035705730      0.0001209160
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00505944210752
+ GROUP =  1  ITER =  2 CMAX =  0.00519942605845
+ GROUP =  1  ITER =  3 CMAX =  0.00293911290295
+ GROUP =  1  ITER =  4 CMAX =  0.00103906644306
+ GROUP =  1  ITER =  5 CMAX =  0.00025365622113
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER    8 =     -1.6034770431      0.0000935300
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00275981992527
+ GROUP =  1  ITER =  2 CMAX =  0.00277202913876
+ GROUP =  1  ITER =  3 CMAX =  0.00158011244652
+ GROUP =  1  ITER =  4 CMAX =  0.00055308545963
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER    9 =     -1.6034174183      0.0000596247
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00150013412551
+ GROUP =  1  ITER =  2 CMAX =  0.00149643131723
+ GROUP =  1  ITER =  3 CMAX =  0.00087670227239
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   10 =     -1.6033835509      0.0000338674
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00086809337518
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   11 =     -1.6033665496      0.0000170013
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00075178803369
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   12 =     -1.6033631229      0.0000034267
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00065006219527
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   13 =     -1.6033591104      0.0000040124
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00054876125599
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   14 =     -1.6033556487      0.0000034618
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00045742444692
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   15 =     -1.6033527035      0.0000029452
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00037820676462
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   16 =     -1.6033502488      0.0000024547
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00031110773150
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   17 =     -1.6033482234      0.0000020253
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00025511839139
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   18 =     -1.6033465634      0.0000016601
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00020886082612
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   19 =     -1.6033452087      0.0000013547
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00017090609555
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   20 =     -1.6033441066      0.0000011021
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00013991599780
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   21 =     -1.6033432121      0.0000008945
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00011470280931
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   22 =     -1.6033424872      0.0000007249
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00009424420137
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   23 =     -1.6033419005      0.0000005867
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00007767736456
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   24 =     -1.6033414260      0.0000004744
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00006428352126
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   25 =     -1.6033410427      0.0000003834
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00005346925344
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   26 =     -1.6033407331      0.0000003096
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00004474773706
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   27 =     -1.6033404831      0.0000002499
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00003772141360
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   28 =     -1.6033402814      0.0000002017
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00003206669682
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   29 =     -1.6033401186      0.0000001628
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00002752084912
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   30 =     -1.6033399873      0.0000001313
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00002386782188
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   31 =     -1.6033398814      0.0000001059
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00002089443603
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   32 =     -1.6033397961      0.0000000854
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001852990526
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   33 =     -1.6033397271      0.0000000689
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001663579052
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   34 =     -1.6033396716      0.0000000555
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001512811435
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   35 =     -1.6033396268      0.0000000448
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001393006617
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   36 =     -1.6033395907      0.0000000361
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001298243903
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   37 =     -1.6033395616      0.0000000291
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001223662598
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   38 =     -1.6033395381      0.0000000235
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001165370528
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   39 =     -1.6033395191      0.0000000189
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001120222541
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   40 =     -1.6033395039      0.0000000153
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001085686513
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   41 =     -1.6033394916      0.0000000123
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001059721274
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   42 =     -1.6033394816      0.0000000099
+
+ VB-ORBITAL OPTIMIZATION OF GROUP  1 ...
+ GROUP =  1  ITER =  1 CMAX =  0.00001040682364
+
+ DELOCALIZATION FOR VB ORBITALS OF GROUP  1
+ =============================================
+ VBO INDEX =  1 DELOCALIZATION =   0.01538
+ VBO INDEX =  2 DELOCALIZATION =   0.01423
+ VBO INDEX =  3 DELOCALIZATION =   0.01541
+ VBO INDEX =  4 DELOCALIZATION =   0.00925
+ VBO INDEX =  5 DELOCALIZATION =   0.00925
+
+ OVERLAP MATRIX OF VB ORBITALS FOR GROUP   1
+
+        1      2      3      4      5
+ ======================================
+   1 1.0000
+   2 0.6818 1.0000
+   3 0.4103 0.6819 1.0000
+   4 0.9863 0.7932 0.4937 1.0000
+   5 0.4942 0.7940 0.9861 0.5892 1.0000
+
+ EIGENVALUES OF OVERLAP MATRIX OF VB ORBITALS
+ ============================================
+    -0.3819D-15   -0.9112D-16    0.2281D+00    0.1001D+01    0.3771D+01
+
+ ====Normalized structure coefficients====
+  0.5949  0.5947
+
+ ====Mulliken Weight (Chirgwin-Coulson)====
+  0.5001  0.4999
+
+ ====Inverse Overlap Weight (Gallup-Norbeck)====
+  0.4991  0.5009
+
+ ====Lowdin Weight====
+  0.4992  0.5008
+
+ ====Hiberty Weight====
+  0.5002  0.4998
+
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+ LINEAR DEPENDENT VECTOR IDENTIFIED
+
+ ENERGY AND DIFF OF MACROITER   43 =     -1.6033394736      0.0000000080
+
+ MULLIKEN CHARGES ON ATOMS
+ -------------------------
+  ATOM             CHARGE 
+
+    1            -0.47116
+    2            -0.05766
+    3            -0.47118
+
+ -------------------------
+
+
+ ORBITALS OF EACH ELECTRON GROUP IN AO BASIS: ORBITAL(GROUP)
+ ===========================================================================
+    Orbital#             1         2         3         4         5         6
+      Group#             1         1         1         1         1         2
+ ---------------------------------------------------------------------------
+  AO# LABELS
+   1  1  H     s   0.33748   0.10988   0.08009   0.30561   0.09069   0.53585
+   2  1  H     s   0.52395  -0.08042   0.00977   0.41758  -0.01202  -2.49130
+   3  1  H     s   0.36705   0.03185  -0.08818   0.31295  -0.06712  -1.57251
+   4  1  H     x  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000
+   5  1  H     y  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000   0.00000
+   6  1  H     z   0.00243  -0.02329   0.00790  -0.00332   0.00121   0.11195
+   7  1  H    xx  -0.00027   0.00762  -0.00362   0.00153  -0.00126   1.17624
+   8  1  H    yy  -0.00027   0.00762  -0.00362   0.00153  -0.00126   1.17624
+   9  1  H    zz   0.00054  -0.01523   0.00724  -0.00305   0.00252   0.90737
+  10  1  H    xy   0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+  11  1  H    xz   0.00000   0.00000  -0.00000   0.00000  -0.00000   0.00000
+  12  1  H    yz   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+  13  2  H     s   0.03007   0.45970   0.03009   0.12978   0.13046   0.15111
+  14  2  H     s   0.01840   0.63604   0.01840   0.16033   0.16128   3.10161
+  15  2  H     s  -0.07125  -0.03649  -0.07125  -0.06738  -0.06735  -1.88846
+  16  2  H     x  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000
+  17  2  H     y  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000   0.00000
+  18  2  H     z   0.01367  -0.00000  -0.01367   0.01142  -0.01140   0.01386
+  19  2  H    xx  -0.01294  -0.03311  -0.01293  -0.01827  -0.01830  -0.16753
+  20  2  H    yy  -0.01294  -0.03311  -0.01293  -0.01827  -0.01830  -0.16753
+  21  2  H    zz   0.02587   0.06621   0.02586   0.03655   0.03661   1.87239
+  22  2  H    xy  -0.00000  -0.00000   0.00000  -0.00000  -0.00000   0.00000
+  23  2  H    xz  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000
+  24  2  H    yz  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000
+  25  3  H     s   0.08003   0.10995   0.33743   0.09060   0.30533   0.43402
+  26  3  H     s   0.00973  -0.08039   0.52393  -0.01190   0.41680  -2.62535
+  27  3  H     s  -0.08807   0.03175   0.36716  -0.06719   0.31262  -0.56394
+  28  3  H     x   0.00000  -0.00000   0.00000  -0.00000   0.00000  -0.00000
+  29  3  H     y   0.00000   0.00000   0.00000   0.00000   0.00000  -0.00000
+  30  3  H     z  -0.00790   0.02329  -0.00243  -0.00126   0.00336  -0.10397
+  31  3  H    xx  -0.00362   0.00762  -0.00027  -0.00127   0.00154   0.83023
+  32  3  H    yy  -0.00362   0.00762  -0.00027  -0.00127   0.00154   0.83023
+  33  3  H    zz   0.00723  -0.01523   0.00053   0.00254  -0.00308   0.54674
+  34  3  H    xy  -0.00000   0.00000  -0.00000   0.00000  -0.00000  -0.00000
+  35  3  H    xz  -0.00000  -0.00000  -0.00000  -0.00000  -0.00000   0.00000
+  36  3  H    yz   0.00000   0.00000   0.00000   0.00000   0.00000   0.00000
+
+ ===========================================================================
+    Orbital#             7         8
+      Group#             2         2
+ ---------------------------------------------------------------------------
+  AO# LABELS
+   1  1  H     s  -0.05255   0.76413
+   2  1  H     s -10.11498 -20.93286
+   3  1  H     s   7.77782   7.84458
+   4  1  H     x  -0.00000  -0.00000
+   5  1  H     y  -0.00000  -0.00000
+   6  1  H     z   0.05239   0.16733
+   7  1  H    xx  -4.08509  -6.11796
+   8  1  H    yy  -4.08509  -6.11796
+   9  1  H    zz  -3.36815  -4.24984
+  10  1  H    xy  -0.00000   0.00000
+  11  1  H    xz  -0.00000  -0.00000
+  12  1  H    yz  -0.00000   0.00000
+  13  2  H     s  -0.20291  -0.50912
+  14  2  H     s  12.95382  28.60170
+  15  2  H     s  -7.31947 -16.11963
+  16  2  H     x   0.00000   0.00000
+  17  2  H     y  -0.00000  -0.00000
+  18  2  H     z  -0.10334   0.04530
+  19  2  H    xx   4.30195   9.86501
+  20  2  H    yy   4.30195   9.86501
+  21  2  H    zz   9.25997  20.55128
+  22  2  H    xy   0.00000  -0.00000
+  23  2  H    xz   0.00000   0.00000
+  24  2  H    yz   0.00000   0.00000
+  25  3  H     s   0.70667   0.43132
+  26  3  H     s  -9.11555 -21.37097
+  27  3  H     s   0.25810  11.14092
+  28  3  H     x   0.00000   0.00000
+  29  3  H     y  -0.00000   0.00000
+  30  3  H     z  -0.11185  -0.14127
+  31  3  H    xx  -1.50526  -7.24885
+  32  3  H    yy  -1.50526  -7.24885
+  33  3  H    zz  -0.67939  -5.42848
+  34  3  H    xy  -0.00000   0.00000
+  35  3  H    xz  -0.00000  -0.00000
+  36  3  H    yz  -0.00000   0.00000
+
+
+ WORDS OF DYNAMIC MEMORY USED IN VB2000 CODE ONLY:      261943
+
+ STATISTICS OF CPU TIMES (SECONDS)
+ CPU TIME FOR INITIALIZATION        0.073
+ CPU TIME FOR MACROITERATION        1.262
+ TOTAL CPU TIME                     1.335
+

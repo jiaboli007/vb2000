@@ -1,0 +1,7 @@
+#! LHF/STO-3G PRINTALL
+
+H2 localized Hartree-Fock
+
+0 1
+1 0.0 0.0 0.0
+1 0.0 0.0 0.74

@@ -1,0 +1,65 @@
+
+ **************************************************************
+ *                                                            *
+ *                        V B 2 0 0 0                         *
+ *                                                            *
+ * An ab initio Valence-Bond Program Based on the Generalized *
+ *    Product Function Method and the Algebrant Algorithm     *
+ *                                                            *
+ *                 Version 3.0 September 2021                 *
+ *                     Stand-alone Version                    *
+ *                Compiler: GCC version 11.4.0                *
+ *                                                            *
+ *     Memory =  2500000 for MAP file up to 14 electrons      *
+ *                                                            *
+ *        Jiabo Li(1), Brian Duke(2), Roy McWeeny(3),         *
+ *      David W.O. de Sousa(4) and Rodrigo S. Bitzer(4)       *
+ *                                                            *
+ *        (1) ChemXAI Inc, 53 Barry Lane, Syosset             *
+ *                     NY 11791,  USA                         *
+ *                                                            *
+ * (2) Monash University Institute of Pharmaceutical Sciences,*
+ *          Monash University, 381 Royal Pde, Parkville,      *
+ *                    Victoria, 3052, Australia               *
+ *                                                            *
+ *      (3) Department of Chemistry, University of Pisa,      *
+ *                      56100 Pisa, Italy                     *
+ *                                                            *
+ *      (4) Instituto de Quimica, Universidade Federal do     *
+ *                    Rio de Janeiro, Brazil                  *
+ *                                                            *
+ *  Reference for the software:                               *
+ *    Jiabo Li, Brian Duke, Roy McWeeny, David W.O. de Sousa, *
+ *    and Rodrigo S. Bitzer, VB2000 Version  3.0,             *
+ *    SciNet Technologies, San Diego, CA, 2013.               *
+ *                                                            *
+ *  References for the theory:                                *
+ *   General:                                                 *
+ *    Jiabo Li, and Roy McWeeny, "VB2000: Pushing Valence     *
+ *    Bond Theory to New Limits", Int. J. Quantum Chem.,      *
+ *    89(2002)208-216.                                        *
+ *                                                            *
+ *   Spin densities:-                                         *
+ *    Jiabo Li, Brian J. Duke, Thomas M. Klapoetke, and Roy   *
+ *    McWeeny, Spin-Density of Spin-Free Valence Bond Wave    *
+ *    Functions and Its Implementation in VB2000. J. Theor.   *
+ *    Comp. Chem. 7(2008)853-867.                             *
+ *                                                            *
+ *   Spin coupled - n electrons in m orbitals:-               *
+ *    Peter B. Karadakov, David L. Cooper, Brian J. Duke,     *
+ *    and Jiabo Li, Spin-Coupled Theory for N Electrons in    *
+ *    M Orbitals Active Spaces,  J. Phys. Chem. A, 116,       *
+ *    7238 - 7244, 2012                                       *
+ *                                                            *
+ *     Copyright (C) 2018 GNU General Public License          *
+ **************************************************************
+
+ JOB NAME IS extra05_ClO2rst                                                 
+
+ VB2000 DIRECTORY IS: /home/kali/VB2000/vb2000                                                        
+ FILE: extra04_ClO2.V84                                                
+ DOES NOT EXIST
+ PROGRAM STOPPED AT MAIN0001  
+ PLEASE CHECK YOUR INPUT OR CONTACT THE AUTHORS AT
+ BITZER@IQ.UFRJ.BR WITH THIS ERROR MESSAGE AND
+ INPUT/OUTPUT FILES

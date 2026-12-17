@@ -1,0 +1,8 @@
+#! LHF/STO-3G PRINTALL
+
+Water localized Hartree-Fock
+
+0 1
+8 0.0 0.0 0.0
+1 0.0 -0.75721534 0.58653552
+1 0.0 0.75721534 0.58653552

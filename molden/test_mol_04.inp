@@ -1,0 +1,43 @@
+#! VB(6)/6-31G* PRINTALL DIIS UNITS=BOHR
+ 
+C2H6 Molcas file for Molden test - 6-31G*
+  
+0 1
+
+ $READMOLDEN
+ test_mol_04.molden
+
+ $MEMORY
+ 20000000
+
+ $ECONV
+ 8
+
+ $MACROITER
+ 50
+
+ $02VBORB
+ AO 6 + AO 9
+ AO 21 + AO 24
+ AO 36 + AO 39
+ AO 51 + AO 54
+ AO 66 + AO 69
+ AO 81 + AO 84
+
+ $02VBSTR
+ 5
+ 1 2  3 4  5 6
+ 2 3  4 5  1 6
+ 1 2  3 6  4 5
+ 2 3  4 1  5 6
+ 3 4  2 5  1 6
+
+ $VECINIT
+
+ $VECONLY
+
+
+
+
+
+

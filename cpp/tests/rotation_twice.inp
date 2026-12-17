@@ -1,0 +1,11 @@
+#! VB(4)/cc-pVDZ PRINTALL
+
+Water two rigid rotations
+
+0 1
+8   .000000   .000000   .000000
+1   .801842   .000000   .555582
+1  -.801842   .000000   .555582
+
+$ROTATION
+2

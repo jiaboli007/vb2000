@@ -1,0 +1,87 @@
+molden.README 
+-------------
+
+This directory contains several input files for stand-alone VB2000 that
+obtain the geometry, basis set and MOs from a Molden file. Why might you
+want to do this? First, it saves time, if you have been investigating a
+problem with a program other than GAMESS (then you could use VB2000 in
+GAMESS). Second, you might get better starting orbitals from DFT than
+VB2000 gives you by Hartree-Fock. This is particularly true for open-shell
+systems. VB2000 uses a simple inaccurate HF method for open-shell
+systems, which generally works although often leads to more VB iterations.
+You can also use the alpha orbitals from UHF as described below for one
+example. Third, it saves some time in VB2000 by not recalculating the
+Hartree-Fock orbitals and possibly getting better VB convergence.
+
+Note that a different way of using Molden in VB2000 is to use various
+molden2gamess programs or scripts to create a GAMESS input file for VB2000
+in GAMESS. This saves a Hartree-Fock calculation in GAMESS. 
+
+Also do not confuse this use of Molden with the ability of VB2000 to
+create Molden files for visualisation of the VB orbitals. Note that these
+are also called name.molden, but if Molden input is being used they are
+named name.molf.
+
+The intention is to use a range of Molden files from different sources.
+The input files are called test_mol_??.inp, where ?? is 01 to 07. In each
+case there is a standard input file test_mol_??_no.inp for comparision.
+The script 'runmold' runs the tests below, creating a *.vec file of the
+initial guess and final VB orbitals. The script 'checkmold' performs a
+simple comparison between the results of test_mol_??.out and 
+test_mol_??_no.out files.
+
+The Molden file format is perhaps the best defined of all formats for
+data for visualisation programs, but there is still an amazing variation.
+These tests illustrate that variation.
+
+01. This is a molden file from orca, which has been cleaned up through the
+Molden2AIM utility. It is for the 6-31G* basis set. Unlike the Molden file
+in 04, this uses the standard order of basis functions.
+
+02. This is a molden file created by Molcas. It is in a non-standard
+format with all test in capitals and two non-standard Molden blocks,
+[N_ATOMS] and [CHARGE] (MULLIKEN). THE [GTO] block is [GTO] (AU), with AU
+in brackets which is also non-standard. This tests shows that VB2000 can
+handle such a file. This Molden file also list the MOs is separate blocks
+depending on symmetry, but they are not in ascending order of the orbital
+energy. Some other Molden files label the MOs with the correct symmetry
+label but put them in ascending order of the orbital energy. In all cases
+the MOs are sorted into the correct order. 
+
+03. This is a Molden2AIM cleaned up file created by Molcas for ROHF/6-31G*
+triplet CH2.
+
+04. This is a molden file from Molcas using the 6-31G* basis set.  This
+lists the basis functions on 1st row atoms as sssppd, while the convention
+elsewhere, including in VB2000 is sspspd. As long as the Molden file is
+consistent between the basis set group and the MO group, the only problem
+is that we can not use a VBOLIB to get the initial guess.
+test_mol_04_no.inp uses a VBOLIB, while test_mol_04.inp does not.
+
+05. This is similar to 03, but at a different geometry and with a UHF
+Molden file. It correctly reads just the alpha orbitals from UHF, as
+discussed below. Note that the 05_no input file only works correctly
+with some additions to the 6-31G VBOLIBs made in version 2.8
+
+06. NWChem Molden files curiously label the MOs as "Beta" for RHF
+calculations, while others label them as "Alpha". VB2000 only wants the
+alpha orbitals from UHF calculations, so the code initially stopped
+reading the MOs when a "Beta" appeared in the orbital header in the Molden
+file. This resulted in the NWChem Molden files failing by only reading the
+first MO. This test is what was used to fix that problem. It is a cc-pVDZ
+run on water. Oddly I have a lot of NWChem Molden files for UHF runs that
+have no [MO] block, so this might be a bug in creating Molden files for
+UHF.
+
+07. This is a Psi3 Moldern file for triplet CH2. There is nothing special
+about it except that it has an empty [Title] block. It is for a STO-3G
+basis set. The original Molden file had the [5D] and [9G] directives and
+thus failed as VB2000 can not handle Molden files for spherical harmonic
+basis sets. Of course this basis does not have d or higher functions. I
+just removed them and all works fine. This is a reminder that you might
+have to tweak Molden files a little.
+
+Finally, this is new to version 2.8 (3.0). Please let us know about bugs
+and any Molden files that do not work.
+
+

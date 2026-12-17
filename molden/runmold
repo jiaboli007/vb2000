@@ -1,0 +1,58 @@
+#!/bin/csh 
+#
+# Checks stand-alone READMOLDEN tests running in VB2000/molden directory
+#
+# Edit VB2000 path
+set VBPATH = ..
+#
+cd $VBPATH
+foreach num (01 02 03 04 05 06 07)
+	set file = test_mol_$num
+	set molfile = $file.molden
+	set input1 = $file.inp
+	set outpt1 = $file.out
+	cp ./molden/$molfile .
+	cp ./molden/$input1 .
+	echo -n "running file $input1...    "
+	./vb2000.exe $file >& ./molden/$outpt1
+	echo "done."
+	mv $file.vec ./molden/
+	rm -f $molfile
+	rm -f $input1
+	rm -f $file.ED3
+	rm -f $file.V80
+	rm -f $file.V81
+	rm -f $file.V82
+	rm -f $file.V83
+	rm -f $file.V85
+	rm -f $file.V86
+	rm -f $file.V87
+	rm -f $file.V88
+	rm -f $file.V89
+	rm -f $file.output
+	rm -f $file.source
+	rm -f $file.TEMP*
+#
+	set input2 = $file"_no".inp
+	set outpt2 = $file"_no".out
+	cp ./molden/$input2 .
+	echo -n "running file $input2... "
+	./vb2000.exe $file"_no" >& ./molden/$outpt2
+	echo "done."
+	mv $file"_no".vec ./molden/
+	rm -f $input2
+	rm -f $file"_no".ED3
+	rm -f $file"_no".V80
+	rm -f $file"_no".V81
+	rm -f $file"_no".V82
+	rm -f $file"_no".V83
+	rm -f $file"_no".V85
+	rm -f $file"_no".V86
+	rm -f $file"_no".V87
+	rm -f $file"_no".V88
+	rm -f $file"_no".V89
+	rm -f $file"_no".output
+	rm -f $file"_no".source
+	rm -f $file"_no".TEMP*
+end
+rm -f *.V84
