@@ -226,12 +226,12 @@ void memrel_(locmem) FORTINT *locmem;
 
 #define FORTINT long
 
-FORTINT memget_(nwords) FORTINT *nwords;
+FORTINT memget_(FORTINT *nwords)
    { size_t nbytes;
      nbytes = (*nwords+2)*8;
      return (FORTINT) malloc(nbytes); }
 
-void memrel_(locmem) FORTINT *locmem;
+void memrel_(FORTINT *locmem)
    { free((void*)*locmem); }
 
 #endif

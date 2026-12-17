@@ -17,6 +17,13 @@ cd build && ctest -j8                    # everything, including the long jobs (
 cmake -DVB2000_HUGE_TESTS=ON .. && ctest -L huge   # also the 20 and 22 electron jobs (hours, see below)
 ```
 
+The same build script works on macOS and Linux. To use a separate build
+directory, run `VB2000_BUILD_DIR="$PWD/build-local" ./build.sh`. If the
+default build directory contains a stale CMake cache, the script stops
+without deleting it; select a new directory instead.
+The strict electron regression compares individual orbital coefficients; on Apple Silicon
+their signs can differ from the Linux reference even when the calculated energies agree.
+
 Tests run the jobs of `../TESTINP` and compare energies with `tests/reference/*.out` (outputs of the original
 Fortran program built with gfortran; `tests/reference_extra` for `TESTINP/extra`).  `tools/compare_outputs.py`
 checks that the converged energies agree within 1e-6 Eh and tolerates differences in timings, paths and the
@@ -126,6 +133,10 @@ AddressSanitizer/UBSan on the whole test suite without remaining findings (see W
 
 To reproduce the Fortran reference: `tools/build_reference.sh` (gfortran) and
 `tools/run_regression.sh reference/build/vb2000_ref.exe OUTDIR [job ...]`; `SET=all` also runs `TESTINP/extra`.
+The reference builder uses the same platform detection as `../install`. Set
+`VB2000_REFERENCE_BUILD_DIR` to use a different reference build directory.
+Run `python3 tests/build_scripts_test.py` to test build-script platform selection
+and `python3 tests/fortran_map_test.py` to test dynamic Fortran MAP allocation.
 
 ## Known differences from the Fortran program
 

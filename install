@@ -45,18 +45,25 @@ set VERS='C000'
 set TEST="./runall"
 set RUN="./vb2000$1.exe"
 set EXE="vb2000$1.exe"
+set SRCDIR="SRC"
+if ($?VB2000_SRC_DIR) then
+   set SRCDIR="$VB2000_SRC_DIR"
+endif
 # Defaults use gcc on CentOS!
-set CC=gcc 
+if (! $?CC) setenv CC gcc
 #set CC=g++ 
 set F77=gfortran
+if ($?FC) then
+   set F77="$FC"
+endif
 #
 # Uncomment lines below for 32 bit compile, but this is now untested.
 #set bit=$<
 #if (${bit} =~ [yY]*) then
 #   set MBIT='32'
 #endif
-cp SRC/maxwork.inc .
-cp SRC/maxcen.inc .
+cp "$SRCDIR/maxwork.inc" .
+cp "$SRCDIR/maxcen.inc" .
 echo ""
 echo " Welcome to the general script for installing VB2000."
 echo ""
@@ -74,7 +81,7 @@ echo ""
 echo " The most common options are:"
 echo ""
 echo " 0. Exit."
-echo " 1. VB2000 with gfortran compiler in Linux or Cygwin."
+echo " 1. VB2000 with gfortran (automatic platform selection)."
 echo " 2. VB2000 with Intel ifort compiler."
 echo " 3. VB2000 with Portland pfg77 compiler in Linux."
 echo " 9. List more less used and less tested compilers."
@@ -86,7 +93,7 @@ if (${opt} == 9) then
 echo " The full options are:"
 echo ""
 echo " 0. Exit."
-echo " 1. VB2000 with gfortran compiler in Linux or Cygwin."
+echo " 1. VB2000 with gfortran (automatic platform selection)."
 echo " 2. VB2000 with Intel ifort compiler in Linux."
 echo " 3. VB2000 with Portland pfg77 compiler in Linux."
 echo " 4. WinVB2000 compiled in Cygwin with -mno-cygwin."
@@ -100,36 +107,34 @@ set opt=$<
 endif
 set FLAGS1=""
 set LFLAGS=""
+set MAPTAG=CSTP
 echo ""
 switch ( $opt )
 case 1:
-# gfortran. Assumes that gfortran is on your path.
-   echo " Compiling stand-alone version with gfortran and linux or cygwin."
-   if($MBIT == '64') then    
-     set CFLAGS='-DLINUX64 -m64'
-#    Below are flags used for a considerable time - seem OK
-#    set FLAGS="-O2 -fdefault-integer-8 -std=legacy -fno-whole-file"
-#    Below are GAMESS flags 
+case 7:
+   set PLATFORM="`uname -s`"
+   set ARCH="`uname -m`"
+   echo " Compiling with gfortran for $PLATFORM $ARCH."
+   if ($MBIT == '64') then
+     set CFLAGS='-DLINUX64'
      set FLAGS="-O2 -fdefault-integer-8 -g -std=legacy -w"
-#
-#    The flag -mcmodel=medium is needed when the static (COMMON) data
-#    exceeds 2 GB (e.g. a large MAP common), otherwise linking fails with
-#    "relocation truncated to fit: R_X86_64_PC32 against symbol ...".
-#    It must be used for compiling and for linking.
-#
-     set FLAGS="-O2 -fdefault-integer-8 -g -std=legacy -w -mcmodel=medium"
-     set LFLAGS="-mcmodel=medium"
-     set FLAGS2="-floop-nest-optimize"
      set FLAGS1="-fno-aggressive-loop-optimizations"
-#    Other that can be used to help debugging and checking of new code"
-#    set FLAGS1="-fno-aggressive-loop-optimizations -funconstrained-commons"
-#    set FLAGS1="-Wall -fcheck=all -fbounds-check -fbacktrace"
-#    set FLAGS1="-finit-real=nan -fno-range-check -Wunreachable-code -Wunused -Wuninitialized" 
-#    set FLAGS1="-ffpe-trap=invalid -fdump-core -Wconversion -Wconversion-extra -Wextra "
+     if (("$PLATFORM" == "Linux" || "$PLATFORM" =~ CYGWIN*) && "$ARCH" == "x86_64") then
+       set CFLAGS="$CFLAGS -m64"
+       set FLAGS="$FLAGS -mcmodel=medium"
+       set LFLAGS="-mcmodel=medium"
+     else if ("$PLATFORM" != "Darwin" && ! ("$PLATFORM" == "Linux" && ("$ARCH" == "aarch64" || "$ARCH" == "arm64"))) then
+       echo " Unsupported 64-bit gfortran platform: $PLATFORM $ARCH."
+       exit 1
+     else
+       set MAPTAG=CDMP
+     endif
    else
      set CFLAGS='-DLINUX -m32'
-#    set FLAGS="-static -O2 -malign-double"
      set FLAGS="-O2 -std=legacy"
+   endif
+   if ($?EXTRA_FFLAGS) then
+     set FLAGS="$FLAGS $EXTRA_FFLAGS"
    endif
    set LOG="comp-gfc.log"
 breaksw
@@ -226,18 +231,6 @@ case 6:
    endif
    set LOG="comp-g95.log"
 breaksw
-case 7:
-   echo " Compiling stand-alone version with gfortran on Apple Mac."
-   if($MBIT == '64') then    
-#    Recently tested but on an old OS X version.
-     set CFLAGS='-DLINUX64 -m64 -I/usr/include/malloc'
-     set FLAGS="-O2 -m64 -fdefault-integer-8 -std=legacy"
-   else
-     set CFLAGS='-DLINUX -m32'
-     set FLAGS="-O2 -std=legacy"
-   endif
-   set LOG="comp-gfc.log"
-breaksw
 case 8:
 echo " Setting up stand-alone version with gfortran for Windows."
 echo " This can be done in Cygwin, prior to moving the  created"
@@ -247,8 +240,9 @@ set EXE="winvb2000.exe"
 # Set up all Fortran code in one file.
 echo " sed "s/^CL$MBIT/    /g" SRC/$TARGET | sed "s/^$CMEM/    /g" | \ "
 echo " sed "s/^$VERS/    /g" | sed "s/^CTMAP/     /g" > vb2000.tmp1 "
-sed "s/^CL$MBIT/    /g" SRC/$TARGET | sed "s/^$CMEM/    /g" | \
-sed "s/^$VERS/    /g" | sed "s/^CTMAP/     /g" > vb2000.tmp1
+sed "s/^CL$MBIT/    /g" "$SRCDIR/$TARGET" | sed "s/^$CMEM/    /g" | \
+sed "s/^$VERS/    /g" | sed "s/^$MAPTAG/    /g" | \
+sed "s/^CTMAP/     /g" > vb2000.tmp1
 if ($WVB == 'CWVB') then
   echo " sed "s/^$WVB/    /g" vb2000.tmp1 > winvb2000.f"
   sed "s/^$WVB/    /g" vb2000.tmp1 > winvb2000.f
@@ -256,10 +250,10 @@ else
   echo "cp vb2000.tmp1 winvb2000.f"
   cp vb2000.tmp1 winvb2000.f
 endif
-echo "cat SRC/vb2000ints.src >> winvb2000.f"
-cat SRC/vb2000ints.src >> winvb2000.f 
-echo "cat SRC/vb2000-so.src >> winvb2000.f"
-cat SRC/vb2000-so.src >> winvb2000.f 
+echo "cat $SRCDIR/vb2000ints.src >> winvb2000.f"
+cat "$SRCDIR/vb2000ints.src" >> winvb2000.f
+echo "cat $SRCDIR/vb2000-so.src >> winvb2000.f"
+cat "$SRCDIR/vb2000-so.src" >> winvb2000.f
 rm vb2000.tmp1
 #
 # Compile and link
@@ -305,9 +299,8 @@ if (${SO2} =~ [yY]*) then
 else
    set SO=N
 endif
-# Objects built with and without -mcmodel=medium cannot be linked reliably
-# (relocation truncated to fit), so recompile everything in that case.
-if ("$LFLAGS" != "") then
+# Recompile all objects for the selected gfortran platform settings.
+if ($opt == 1 || $opt == 7) then
    set ints=Y
    set SO=Y
 endif
@@ -319,8 +312,9 @@ echo " Using sed to get vb2000.f for option $opt."
 
 echo " sed "s/^CL$MBIT/    /g" SRC/$TARGET | sed "s/^$CMEM/    /g" | \ "
 echo " sed "s/^$VERS/    /g" | sed "s/^CTMAP/     /g" > vb2000.tmp1"
-sed "s/^CL$MBIT/    /g" SRC/$TARGET | sed "s/^$CMEM/    /g" | \
-sed "s/^$VERS/    /g" | sed "s/^CTMAP/     /g" > vb2000.tmp1
+sed "s/^CL$MBIT/    /g" "$SRCDIR/$TARGET" | sed "s/^$CMEM/    /g" | \
+sed "s/^$VERS/    /g" | sed "s/^$MAPTAG/    /g" | \
+sed "s/^CTMAP/     /g" > vb2000.tmp1
 
 if ($WVB == 'CWVB') then
   echo " sed "s/^$WVB/    /g" vb2000.tmp1 >vb2000.f"
@@ -332,37 +326,61 @@ endif
 echo ""
 echo " $F77 $FLAGS $FLAGS1 -c vb2000.f >& $LOG "
 $F77 $FLAGS $FLAGS1 -c vb2000.f >& $LOG 
+if ($status != 0) then
+   echo " Compilation failed; see $LOG."
+   exit 1
+endif
 if ($ints == "Y") then
    echo " Copying SRC/vb2000ints.src to vb2000ints.f" 
-   cp SRC/vb2000ints.src vb2000ints.f 
+   cp "$SRCDIR/vb2000ints.src" vb2000ints.f
    echo " $F77 $FLAGS $FLAGS1 -c vb2000ints.f >>& $LOG "
    $F77 $FLAGS $FLAGS1 -c vb2000ints.f >>& $LOG 
+   if ($status != 0) then
+      echo " Compilation failed; see $LOG."
+      exit 1
+   endif
 endif
 if ($SO == "Y") then
    echo " Copying SRC/vb2000-so.src to vb2000-so.f" 
-   cp SRC/vb2000-so.src vb2000-so.f 
+   cp "$SRCDIR/vb2000-so.src" vb2000-so.f
    echo " $F77 $FLAGS $FLAGS1 -c vb2000-so.f >>& $LOG "
    $F77 $FLAGS $FLAGS1 -c vb2000-so.f >>& $LOG
+   if ($status != 0) then
+      echo " Compilation failed; see $LOG."
+      exit 1
+   endif
 endif
 
 if($CMEM == "CDYN") then
-  echo " $CC -c $CFLAGS SRC/vb2c.c >>& $LOG"
-  $CC -c $CFLAGS SRC/vb2c.c >>& $LOG
+  echo " $CC -c $CFLAGS $SRCDIR/vb2c.c >>& $LOG"
+  $CC -c $CFLAGS "$SRCDIR/vb2c.c" >>& $LOG
+  if ($status != 0) then
+     echo " Compilation failed; see $LOG."
+     exit 1
+  endif
   echo ""
   echo " Linking:"
   echo " $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o vb2c.o >>& $LOG "
   $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o vb2c.o >>& $LOG 
+  set link_status=$status
 # $F77 $FLAGS $FLAGS1 -o $EXE vb2000.o vb2000ints.o vb2000-so.o vb2c.o >>& $LOG 
 else
   echo ""
   echo " Linking:"
   echo " $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o >>& $LOG "
   $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o >>& $LOG 
+  set link_status=$status
 # $F77 $FLAGS $FLAGS1 -o $EXE vb2000.o vb2000ints.o vb2000-so.o >>& $LOG 
 endif
+if ($link_status != 0) then
+   echo " Linking failed; see $LOG."
+   exit 1
+endif
 rm vb2000.tmp1
-#rm *.f
-rm *.inc
+rm -f vb2000.f vb2000ints.f vb2000-so.f
+rm -f vb2000.o vb2000ints.o vb2000-so.o vb2c.o
+if ("$MAPTAG" == "CDMP") rm -f vbmapstore.mod
+if (! $?VB2000_KEEP_INCLUDES) rm -f maxwork.inc maxcen.inc
 echo "" 
 echo " Installation is completed, but check $LOG! "
 echo "" 

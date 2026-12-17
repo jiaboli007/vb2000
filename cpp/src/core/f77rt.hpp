@@ -99,7 +99,6 @@ FTmp f_compiler_version();
 struct Dim {
     i64 lb, ext;
     Dim(i64 n) : lb(1), ext(n) {}
-    Dim(int n) : lb(1), ext(n) {}
     Dim(i64 l, i64 e) : lb(l), ext(e) {}
 };
 
