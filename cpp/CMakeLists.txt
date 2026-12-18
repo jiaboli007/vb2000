@@ -17,6 +17,8 @@ set(CMAKE_CXX_FLAGS_RELEASE "-O2 -g")
 file(GLOB_RECURSE VB2000_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
 add_executable(vb2000 ${VB2000_SOURCES})
+find_package(ZLIB REQUIRED)
+target_link_libraries(vb2000 PRIVATE ZLIB::ZLIB)
 # A unity build lets the compiler inline the many tiny Fortran-style helper routines across files, as
 # the single-file Fortran build did.  Disable with -DVB2000_UNITY=OFF for faster incremental builds.
 option(VB2000_UNITY "Combine sources into unity-build batches" ON)
@@ -31,6 +33,10 @@ enable_testing()
 set(VB2000_ROOT "${CMAKE_SOURCE_DIR}/.." CACHE PATH "Directory containing BASET, MAP, VBOLIB and TESTINP")
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
+  add_test(NAME gzip_map
+           COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/gzip_map_test.py
+                   $<TARGET_FILE:vb2000> ${VB2000_ROOT})
+  set_tests_properties(gzip_map PROPERTIES TIMEOUT 600)
   add_test(NAME no_preallocation
            COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/memory_limit_test.py
                    $<TARGET_FILE:vb2000> ${VB2000_ROOT})

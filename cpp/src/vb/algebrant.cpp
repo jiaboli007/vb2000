@@ -216,6 +216,7 @@ void LOADMAP(i64& __restrict__ IOMAP, i64& __restrict__ N, i64& __restrict__ NSP
             f_read_ints32(IOMAP, nullptr, 3 * NGRECD(3, NTYPE));
         }
     }
+    f_finish_map(IOMAP);
     // MAPADD reads one type at a time into the front of the store when the file stays on disk.
     if (MAPINCORE != 1 && !store.reserve(MAXREC)) {
         {
@@ -419,22 +420,17 @@ void VBMATR(i64& __restrict__ N, i64& __restrict__ NS, i64& __restrict__ NORB, i
     sub(MAPNNS, 12, 12).assign(lit("t"));
     K = 12;
     PATHST(MAPFILE, VBPATH, lit("/               "), MAPNNS, K);
-    {
-        Out iow_(IOUTVB, FMT_102, nullptr);
-        iow_ << MAPFILE;
-    }
-    FLUSH(IOUTVB);
     if (MEL != N || MSP != NS) {
         if (IPNT > 1) f_close(IOMAP, FStr());
         io_ = IOCtl();
-        f_open(IOMAP, OpenSpec().file(MAPFILE).status(lit("OLD")).form(lit("FORMATTED")), &io_);
+        f_open_map(IOMAP, MAPFILE, io_);
         if (io_.err) goto L1112;
         goto L1111;
         L1112:;
         VBPATH.assign(lit("C:/VB2000NET/VB2000"));
         PATHST(MAPFILE, VBPATH, lit("/               "), MAPNNS, K);
         io_ = IOCtl();
-        f_open(IOMAP, OpenSpec().file(MAPFILE).status(lit("OLD")).form(lit("FORMATTED")), &io_);
+        f_open_map(IOMAP, MAPFILE, io_);
         if (io_.err) goto L1113;
         goto L1111;
         L1113:;
@@ -464,11 +460,23 @@ void VBMATR(i64& __restrict__ N, i64& __restrict__ NS, i64& __restrict__ NORB, i
         }
         ABRTVB();
         L1111:;
+        {
+            Out iow_(IOUTVB, FMT_102, nullptr);
+            iow_ << MAPFILE;
+        }
+        FLUSH(IOUTVB);
         LOADMAP(IOMAP, N, NS, NTYPE, MAPINCORE, MVBM, LOOKTB.ptr(), NGRECD.ptr(), lv<i64>(MM));
         // loading may have moved the MAP block
         MAP = FArr<int32_t, 2>(vb2000::mapStore().data(), 3, MM);
         MSP = NS;
         MEL = N;
+    } else {
+        MAPFILE.assign(FStr(f_unit_name(IOMAP).c_str()));
+        {
+            Out iow_(IOUTVB, FMT_102, nullptr);
+            iow_ << MAPFILE;
+        }
+        FLUSH(IOUTVB);
     }
     for (IJ = 1; IJ <= NSTR * (NSTR + 1) / 2; ++IJ) {
         SRVB(IJ) = 0.0e0;

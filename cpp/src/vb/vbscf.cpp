@@ -293,14 +293,14 @@ void VBSCF(i64& __restrict__ MELX, i64& __restrict__ MSPX, i64& __restrict__ NBA
     PATHST(MAPFILE, VBPATH, lit("/               "), MAPNNS, K);
     if (MEL != N || MSP != NS) {
         io_ = IOCtl();
-        f_open(IOMAP, OpenSpec().file(MAPFILE).status(lit("OLD")).form(lit("FORMATTED")), &io_);
+        f_open_map(IOMAP, MAPFILE, io_);
         if (io_.err) goto L2112;
         goto L2111;
         L2112:;
         VBPATH.assign(lit("C:/VB2000NET/VB2000"));
         PATHST(MAPFILE, VBPATH, lit("/               "), MAPNNS, K);
         io_ = IOCtl();
-        f_open(IOMAP, OpenSpec().file(MAPFILE).status(lit("OLD")).form(lit("FORMATTED")), &io_);
+        f_open_map(IOMAP, MAPFILE, io_);
         if (io_.err) goto L2113;
         goto L2111;
         L2113:;

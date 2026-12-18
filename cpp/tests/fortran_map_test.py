@@ -30,15 +30,25 @@ class FortranMapTest(unittest.TestCase):
         cls.temp = tempfile.TemporaryDirectory()
         cls.work = Path(cls.temp.name)
         source = (ROOT / "SRC" / "vb2000.src").read_text()
+        start = source.index("C000  MODULE VBMAPGZIP\n")
+        end = source.index("C000  END MODULE VBMAPGZIP\n", start)
+        end += len("C000  END MODULE VBMAPGZIP\n")
+        gzip_module = source[start:end].replace("C000", "    ")
         start = source.index("CDMP  MODULE VBMAPSTORE\n")
         end = source.index("CDMP  END MODULE VBMAPSTORE\n", start)
         end += len("CDMP  END MODULE VBMAPSTORE\n")
         module = source[start:end].replace("CDMP", "    ")
-        (cls.work / "module.f").write_text(module)
+        (cls.work / "module.f").write_text(gzip_module + module)
         (cls.work / "driver.f").write_text(DRIVER)
         subprocess.run(
+            [os.environ.get("CC", "cc"), "-O2", "-c",
+             str(ROOT / "SRC" / "mapgzip.c"), "-o", "mapgzip.o"],
+            cwd=cls.work, check=True, capture_output=True, text=True,
+        )
+        subprocess.run(
             [os.environ.get("FC", "gfortran"), "-fdefault-integer-8",
-             "-std=legacy", "module.f", "driver.f", "-o", "testmap"],
+             "-std=legacy", "module.f", "driver.f", "mapgzip.o", "-lz",
+             "-o", "testmap"],
             cwd=cls.work, check=True, capture_output=True, text=True,
         )
 

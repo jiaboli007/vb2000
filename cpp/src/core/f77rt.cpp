@@ -13,12 +13,17 @@
 #include <ctime>
 #include <memory>
 #include <unordered_map>
+#include <zlib.h>
 
 // ============================================================================= units
 namespace {
 
 struct UnitState {
     FILE* f = nullptr;
+    gzFile gzip = nullptr;
+    std::vector<char> gzip_buffer;
+    size_t gzip_pos = 0;
+    size_t gzip_end = 0;
     bool open = false;
     bool formatted = true;
     bool direct = false;
@@ -54,6 +59,22 @@ void init_std_units() {
     else std::fprintf(stderr, "Fortran runtime error: %s\n", msg);
     std::fflush(stderr);
     std::exit(2);
+}
+
+bool fill_gzip_buffer(UnitState& u, i64 unit) {
+    if (u.gzip_pos < u.gzip_end) return true;
+    int n = gzread(u.gzip, u.gzip_buffer.data(), static_cast<unsigned>(u.gzip_buffer.size()));
+    if (n <= 0) {
+        int err = Z_OK;
+        const char* message = gzerror(u.gzip, &err);
+        if (n < 0 || (err != Z_OK && err != Z_STREAM_END)) {
+            rt_error(("Cannot read gzip MAP file '" + u.name + "': " + message).c_str(), unit);
+        }
+        return false;
+    }
+    u.gzip_pos = 0;
+    u.gzip_end = static_cast<size_t>(n);
+    return true;
 }
 
 void truncate_here(UnitState& u) {
@@ -695,10 +716,12 @@ struct In::Impl {
             rec_valid = true;
             return true;
         }
-        FILE* f = us->f;
         int c;
         bool any = false;
-        while ((c = std::fgetc(f)) != EOF) {
+        while ((c = us->gzip
+                        ? (fill_gzip_buffer(*us, unit)
+                               ? static_cast<unsigned char>(us->gzip_buffer[us->gzip_pos++]) : EOF)
+                        : std::fgetc(us->f)) != EOF) {
             any = true;
             if (c == '\n') break;
             rec.push_back((char)c);
@@ -1068,6 +1091,7 @@ void close_unit(i64 n, const std::string& status) {
     if (u.std_stream) { if (u.f) std::fflush(u.f); return; }
     truncate_here(u);
     if (u.f) std::fclose(u.f);
+    if (u.gzip && gzclose(u.gzip) != Z_OK) rt_error("Cannot close gzip MAP file", n);
     if (u.scratch || status == "DELETE") std::remove(u.name.c_str());
     units().erase(it);
 }
@@ -1125,9 +1149,53 @@ void f_open(i64 unit, const OpenSpec& spec, IOCtl* c) {
     units()[unit] = u;
 }
 
+void f_open_map(i64 unit, const FStr& file, IOCtl& c) {
+    c = IOCtl();
+    f_open(unit, OpenSpec().file(file).status(lit("OLD")).form(lit("FORMATTED")), &c);
+    if (!c.err) return;
+
+    std::string name(file.p, static_cast<size_t>(f_len_trim(file)));
+    struct stat st;
+    if (::stat(name.c_str(), &st) == 0 || errno != ENOENT) {
+        rt_error(("Cannot open MAP file '" + name + "'").c_str(), unit);
+    }
+    name += ".gz";
+    FILE* probe = std::fopen(name.c_str(), "rb");
+    if (!probe) {
+        if (errno == ENOENT) return;
+        rt_error(("Cannot open gzip MAP file '" + name + "'").c_str(), unit);
+    }
+    unsigned char magic[2];
+    size_t n = std::fread(magic, 1, sizeof magic, probe);
+    bool read_error = std::ferror(probe);
+    std::fclose(probe);
+    if (read_error || n != sizeof magic || magic[0] != 0x1f || magic[1] != 0x8b) {
+        rt_error(("Invalid gzip MAP file '" + name + "'").c_str(), unit);
+    }
+    if (name.size() > static_cast<size_t>(file.n)) rt_error("MAP file path is too long", unit);
+    gzFile gz = gzopen(name.c_str(), "rb");
+    if (!gz) rt_error(("Cannot open gzip MAP file '" + name + "'").c_str(), unit);
+    if (gzbuffer(gz, 1 << 16) != 0) {
+        gzclose(gz);
+        rt_error("Cannot allocate gzip MAP buffer", unit);
+    }
+    UnitState u;
+    u.gzip = gz;
+    u.gzip_buffer.resize(1 << 16);
+    u.open = true;
+    u.name = name;
+    units()[unit] = std::move(u);
+    file.assign(FStr(name.c_str()));
+    c = IOCtl();
+}
+
 void f_close(i64 unit, const FStr& status, IOCtl*) {
     std::string st = status.n ? upper(std::string(status.p, (size_t)f_len_trim(status))) : "";
     close_unit(unit, st);
+}
+
+const std::string& f_unit_name(i64 unit) {
+    return get_unit(unit, false).name;
 }
 
 void f_read_ints32(i64 unit, int32_t* dest, i64 count) {
@@ -1136,7 +1204,7 @@ void f_read_ints32(i64 unit, int32_t* dest, i64 count) {
     to_seq_read(u);
     FILE* f = u.f;
     constexpr size_t kBuf = size_t(8) << 20;
-    std::vector<char> buf(kBuf);
+    std::vector<char> buf(u.gzip ? 0 : kBuf);
     i64 got = 0;
     bool in_token = false, negative = false, sign_seen = false, finished = false;
     long long value = 0;
@@ -1151,7 +1219,14 @@ void f_read_ints32(i64 unit, int32_t* dest, i64 count) {
         digits = 0;
     };
     while (!finished) {
-        const size_t n = std::fread(buf.data(), 1, kBuf, f);
+        const char* data = buf.data();
+        size_t n;
+        if (u.gzip) {
+            n = fill_gzip_buffer(u, unit) ? u.gzip_end - u.gzip_pos : 0;
+            data = u.gzip_buffer.data() + u.gzip_pos;
+        } else {
+            n = std::fread(buf.data(), 1, kBuf, f);
+        }
         if (n == 0) {
             // end of file ends the last token and the record
             if (in_token && got < count) emit();
@@ -1160,7 +1235,7 @@ void f_read_ints32(i64 unit, int32_t* dest, i64 count) {
         }
         size_t consumed = n;
         for (size_t i = 0; i < n; ++i) {
-            const char ch = buf[i];
+            const char ch = data[i];
             if (got < count) {
                 if (ch >= '0' && ch <= '9') {
                     if (++digits > 18) rt_error("Bad integer for item in list input", unit);
@@ -1190,7 +1265,9 @@ void f_read_ints32(i64 unit, int32_t* dest, i64 count) {
             }
         }
         // give back what belongs to the following record
-        if (finished && consumed < n) {
+        if (u.gzip) {
+            u.gzip_pos += consumed;
+        } else if (finished && consumed < n) {
             if (fseeko(f, -static_cast<off_t>(n - consumed), SEEK_CUR) != 0) rt_error("Cannot reposition after MAP read", unit);
         }
     }
@@ -1199,14 +1276,27 @@ void f_read_ints32(i64 unit, int32_t* dest, i64 count) {
 void f_rewind(i64 unit) {
     UnitState& u = get_unit(unit);
     if (u.std_stream) return;
+    if (u.gzip) {
+        if (gzrewind(u.gzip) != 0) rt_error("Cannot rewind gzip MAP file", unit);
+        u.gzip_pos = u.gzip_end = 0;
+        u.nextrec = 1;
+        return;
+    }
     truncate_here(u);
     std::fseek(u.f, 0, SEEK_SET);
     u.nextrec = 1;
 }
 
+void f_finish_map(i64 unit) {
+    UnitState& u = get_unit(unit);
+    if (!u.gzip) return;
+    while (fill_gzip_buffer(u, unit)) u.gzip_pos = u.gzip_end;
+}
+
 void f_backspace(i64 unit) {
     UnitState& u = get_unit(unit);
     if (u.std_stream) return;
+    if (u.gzip) rt_error("Cannot backspace gzip MAP file", unit);
     truncate_here(u);
     long pos = std::ftell(u.f);
     if (pos <= 0) return;
@@ -1231,6 +1321,7 @@ void f_backspace(i64 unit) {
 void f_endfile(i64 unit) {
     UnitState& u = get_unit(unit);
     if (u.std_stream) return;
+    if (u.gzip) rt_error("Cannot write gzip MAP file", unit);
     u.wrote = true;
     truncate_here(u);
 }

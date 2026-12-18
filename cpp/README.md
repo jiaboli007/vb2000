@@ -9,7 +9,7 @@ routine names, same input and output files.  Everything that the Fortran code fi
 ## Build, run, test
 
 ```sh
-./build.sh                          # cmake + make  ->  build/vb2000     (needs a C++17 compiler, CMake >= 3.16)
+./build.sh                          # cmake + make  ->  build/vb2000     (C++17, CMake >= 3.16, zlib)
 VB2000PATH=$PWD/.. build/vb2000 JOB      # reads JOB.inp in the current directory, like vb2000.exe
 scripts/runvb JOB > JOB.out 2>&1         # scratch directory handling like the old csh runvb
 cd build && ctest -j8 -LE long           # quick regression tests (about 10 s)
@@ -30,6 +30,17 @@ checks that the converged energies agree within 1e-6 Eh and tolerates difference
 compiler banner; use `--strict` to compare numeric output on aligned, non-ignored lines. Both `MAP1200t` jobs have
 completed Fortran references and dedicated convergence tests. Some other stored references stop early because their
 restart or basis files are unavailable, so matching those outputs alone does not establish a completed calculation.
+
+The C++ build requires zlib and its development headers (for example, `zlib1g-dev` on Debian/Ubuntu).
+On macOS, the system zlib can be used.
+
+## Compressed MAP files
+
+The C++ program reads MAP files directly from gzip files without extracting them. For example, a compressed
+`MAP/MAP0400t.gz` is used when `MAP/MAP0400t` is absent. If both exist, the uncompressed file takes precedence.
+Gzip errors are reported as failures. Disk-mode calculations can reread a compressed MAP file, but may be
+considerably slower because it must be decompressed again. The standalone Fortran executable also supports
+gzip MAP files; see the [main README](../README.md).
 
 CMake options: `-DVB2000_UNITY=OFF` (default ON) builds file by file instead of in unity batches; the unity
 build lets the compiler inline the many tiny Fortran-style helper routines across files, as the single-file

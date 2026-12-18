@@ -92,15 +92,21 @@ class BuildScriptsTest(unittest.TestCase):
                     self.assertEqual(len(re.findall(
                         r"^      PARAMETER \(MM=3250000000\)$",
                         source, re.MULTILINE)), 5)
-                commands = (self.work / "commands").read_text().splitlines()[-5:]
+                    between = source.split("      END MODULE VBMAPGZIP\n", 1)[1]
+                    between = between.split("      PROGRAM VB2000\n", 1)[0]
+                    self.assertIsNone(re.search(r"^      \S", between, re.MULTILINE))
+                commands = (self.work / "commands").read_text().splitlines()[-6:]
                 fortran = [line for line in commands if line.startswith(str(self.bin / "fc"))]
                 self.assertEqual(len(fortran), 4)
                 self.assertTrue(all(("-mcmodel=medium" in line) == large_map
                                     for line in fortran))
                 self.assertTrue(all("-fdefault-integer-8" in line for line in fortran[:3]))
-                c_command = next(line for line in commands
-                                 if line.startswith(str(self.bin / "cc")))
-                self.assertEqual("-m64" in c_command, large_map)
+                c_commands = [line for line in commands
+                              if line.startswith(str(self.bin / "cc"))]
+                self.assertEqual(len(c_commands), 2)
+                self.assertTrue(all(("-m64" in line) == large_map
+                                    for line in c_commands))
+                self.assertIn("-lz", fortran[-1])
                 self.assertEqual((self.work / "other.f").read_text(), "keep")
                 self.assertEqual((self.work / "vb2other.o").read_text(), "keep")
 

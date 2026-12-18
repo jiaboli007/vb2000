@@ -426,8 +426,11 @@ struct OpenSpec {
     OpenSpec& recl(i64 n) { has_recl = true; recl_ = n; return *this; }
 };
 void f_open(i64 unit, const OpenSpec& spec, IOCtl* c = nullptr);
+void f_open_map(i64 unit, const FStr& file, IOCtl& c);
+const std::string& f_unit_name(i64 unit);
 void f_close(i64 unit, const FStr& status = FStr(), IOCtl* c = nullptr);
 void f_rewind(i64 unit);
+void f_finish_map(i64 unit);
 
 // Streaming equivalent of a list-directed `READ(unit,*) (ints(i), i=1,count)` (dest == nullptr
 // discards the values). It never holds a whole record in memory, so it suits the MAP files, whose

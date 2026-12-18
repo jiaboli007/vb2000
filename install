@@ -257,7 +257,7 @@ cat "$SRCDIR/vb2000-so.src" >> winvb2000.f
 rm vb2000.tmp1
 #
 # Compile and link
-echo "Now run comp-winvb2000 to compile and link winvb2000.f with vb2c.c"
+echo "Compile winvb2000.f with vb2c.c and mapgzip.c; link with zlib (-lz)."
 exit
 breaksw
 case 0:
@@ -351,6 +351,13 @@ if ($SO == "Y") then
    endif
 endif
 
+echo " $CC -O2 -c $CFLAGS $SRCDIR/mapgzip.c >>& $LOG"
+$CC -O2 -c $CFLAGS "$SRCDIR/mapgzip.c" >>& $LOG
+if ($status != 0) then
+   echo " Compilation failed; see $LOG (zlib headers are required)."
+   exit 1
+endif
+
 if($CMEM == "CDYN") then
   echo " $CC -c $CFLAGS $SRCDIR/vb2c.c >>& $LOG"
   $CC -c $CFLAGS "$SRCDIR/vb2c.c" >>& $LOG
@@ -360,15 +367,15 @@ if($CMEM == "CDYN") then
   endif
   echo ""
   echo " Linking:"
-  echo " $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o vb2c.o >>& $LOG "
-  $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o vb2c.o >>& $LOG 
+  echo " $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o vb2c.o mapgzip.o -lz >>& $LOG "
+  $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o vb2c.o mapgzip.o -lz >>& $LOG
   set link_status=$status
 # $F77 $FLAGS $FLAGS1 -o $EXE vb2000.o vb2000ints.o vb2000-so.o vb2c.o >>& $LOG 
 else
   echo ""
   echo " Linking:"
-  echo " $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o >>& $LOG "
-  $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o >>& $LOG 
+  echo " $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o mapgzip.o -lz >>& $LOG "
+  $F77 $LFLAGS -o $EXE vb2000.o vb2000ints.o vb2000-so.o mapgzip.o -lz >>& $LOG
   set link_status=$status
 # $F77 $FLAGS $FLAGS1 -o $EXE vb2000.o vb2000ints.o vb2000-so.o >>& $LOG 
 endif
@@ -378,7 +385,8 @@ if ($link_status != 0) then
 endif
 rm vb2000.tmp1
 rm -f vb2000.f vb2000ints.f vb2000-so.f
-rm -f vb2000.o vb2000ints.o vb2000-so.o vb2c.o
+rm -f vb2000.o vb2000ints.o vb2000-so.o vb2c.o mapgzip.o
+rm -f vbmapgzip.mod
 if ("$MAPTAG" == "CDMP") rm -f vbmapstore.mod
 if (! $?VB2000_KEEP_INCLUDES) rm -f maxwork.inc maxcen.inc
 echo "" 
