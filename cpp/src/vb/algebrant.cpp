@@ -17,12 +17,27 @@
 // Translated from vb2000.f by tools/f2cpp (direct translation, Fortran names and
 // semantics preserved).  Routines: MAPADD, LOADMAP, LAPLACE, VBMATR, VBHESS, INTEQU, SETABL, IBINOM, SETINXN, SHELL2, RVB, STRWEIT, IJ00, IJ01, SETIAA, SETIND
 #include "vb2000_decl.hpp"
+#include "vb/node_plan.hpp"
+#include "vb/parallel_runtime.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdio>
 #include <cstring>
+#include <memory>
+#include <new>
 #include <vector>
 
 namespace {
+
+using vb2000::NodePlan;
+using vb2000::NodeTask;
+using vb2000::ParallelSettings;
+using vb2000::PlanNode;
+using vb2000::parallelPool;
+using vb2000::parallelSettings;
+using vb2000::physicalMemoryBytes;
+using vb2000::planNodeTasks;
 
 class AlgebrantScratch {
 public:
@@ -42,6 +57,198 @@ public:
 private:
     i64 capacity_;
     std::vector<double> data_;
+};
+
+// ------------------------------------------------------------------------------------------------
+// Parallel evaluation of a node list (see vb/node_plan.hpp).
+//
+// The node loops of VBMATR and VBHESS read the MAP, the overlaps and the integrals, and write only
+// the level workspace AG with its offsets NAG1, and the accumulators. NodeWork holds exactly these,
+// so every thread can run the same loop body on private copies. The accumulators of the extra
+// threads are added to the real ones after the last node list. A list that is too small to pay for
+// the threads, or a MAP that is read from disk, is evaluated by the calling thread alone.
+
+constexpr double kLaplaceNsPerRecord = 0.7;
+constexpr double kTerminalNsPerRecord = 40.0;
+
+struct NodeWork {
+    AlgebrantScratch* AG = nullptr;
+    i64* NAG1 = nullptr;          // NAG1(1..100)
+    double* DENSTY = nullptr;     // 1-based accumulators, element I at [I-1]
+    double* SRVB = nullptr;
+    double* HRVB = nullptr;
+    double* DM1 = nullptr;
+    double* DM2 = nullptr;
+};
+
+struct WorkSizes {
+    size_t densty = 0, srvb = 0, dm1 = 0, dm2 = 0;
+};
+
+class WorkerWorkspace {
+public:
+    WorkerWorkspace(i64 capacity, const WorkSizes& sizes)
+        : AG_(capacity), nag1_(100, 0), densty_(sizes.densty, 0.0), srvb_(sizes.srvb, 0.0),
+          hrvb_(sizes.srvb, 0.0), dm1_(sizes.dm1, 0.0), dm2_(sizes.dm2, 0.0) {
+        work.AG = &AG_;
+        work.NAG1 = nag1_.data();
+        work.DENSTY = densty_.data();
+        work.SRVB = srvb_.data();
+        work.HRVB = hrvb_.data();
+        work.DM1 = dm1_.data();
+        work.DM2 = dm2_.data();
+    }
+    WorkerWorkspace(const WorkerWorkspace&) = delete;
+    WorkerWorkspace& operator=(const WorkerWorkspace&) = delete;
+
+    NodeWork work;
+
+    void addTo(double* densty, double* srvb, double* hrvb, double* dm1, double* dm2) const {
+        add(densty, densty_);
+        add(srvb, srvb_);
+        add(hrvb, hrvb_);
+        add(dm1, dm1_);
+        add(dm2, dm2_);
+    }
+
+private:
+    static void add(double* target, const std::vector<double>& source) {
+        if (target)
+            for (size_t i = 0; i < source.size(); ++i) target[i] += source[i];
+    }
+
+    AlgebrantScratch AG_;
+    std::vector<i64> nag1_;
+    std::vector<double> densty_, srvb_, hrvb_, dm1_, dm2_;
+};
+
+class ParallelNodes {
+public:
+    // max_terminal_rank: the largest number of electrons a terminal node of the caller handles.
+    ParallelNodes(i64 msize, i64 max_terminal_rank)
+        : msize_(msize), max_terminal_rank_(max_terminal_rank),
+          workspaces_(parallelSettings().threads) {}
+
+    void setSizes(const WorkSizes& sizes) { sizes_ = sizes; }
+
+    // Evaluates nodes 1..nodes. ktnode: KTNODE(5, nodes), looktb: LOOKTB(6, 100), ngrecd: NGRECD(4, 100).
+    template <class RunNodes>
+    void run(const char* label, const i64* ktnode, i64 nodes, const i64* looktb, const i64* ngrecd,
+             bool in_core, NodeWork& main_work, RunNodes& run_nodes) {
+        NodePlan plan;
+        unsigned participants = 1;
+        if (!in_core || !prepare(ktnode, nodes, looktb, ngrecd, plan, participants)) {
+            run_nodes(i64(1), nodes, main_work);
+            return;
+        }
+        const bool debug = parallelSettings().debug;
+        std::vector<double> busy(debug ? participants : 0, 0.0);
+        const auto region_start = std::chrono::steady_clock::now();
+        try {
+            // One pool task per slot: a slot always runs the same node tasks, in the same order, into
+            // the same accumulators, so the result does not depend on how the threads are scheduled.
+            parallelPool().run(static_cast<int64_t>(participants), participants,
+                               [&](int64_t slot, unsigned) {
+                NodeWork& work = slot == 0 ? main_work : workspace(static_cast<unsigned>(slot)).work;
+                const auto slot_start = std::chrono::steady_clock::now();
+                for (size_t index : plan.slots[static_cast<size_t>(slot)]) {
+                    const NodeTask& task = plan.tasks[index];
+                    for (int64_t node : task.prerequisites) run_nodes(i64(node + 1), i64(node + 1), work);
+                    run_nodes(i64(task.first + 1), i64(task.last), work);
+                }
+                if (debug)
+                    busy[static_cast<size_t>(slot)] =
+                        std::chrono::duration<double>(std::chrono::steady_clock::now() - slot_start).count();
+            });
+        } catch (const std::bad_alloc&) {
+            ABORT0(lit("ALGWORK02 "));
+        }
+        if (debug) {
+            const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - region_start).count();
+            double sum = 0.0, longest = 0.0;
+            for (double b : busy) { sum += b; longest = std::max(longest, b); }
+            std::fprintf(stderr, "parallel nodes (%s): %lld nodes, %zu tasks on %u slots, wall %.3f s, slot busy max %.3f mean %.3f (balance %.0f%%), "
+                         "model: serial %.3f s, busiest slot %.3f s, recompute +%.1f%%\n",
+                         label, static_cast<long long>(nodes), plan.tasks.size(), participants, wall, longest, sum / participants,
+                         100.0 * sum / participants / longest, plan.serial_cost * 1e-9, plan.busiest_slot_cost * 1e-9,
+                         100.0 * (plan.planned_cost / plan.serial_cost - 1.0));
+        }
+    }
+
+    // Adds the accumulators of the extra threads to the real ones.
+    void reduce(double* densty, double* srvb, double* hrvb, double* dm1, double* dm2) {
+        for (auto& workspace : workspaces_)
+            if (workspace) workspace->addTo(densty, srvb, hrvb, dm1, dm2);
+        for (auto& workspace : workspaces_) workspace.reset();
+    }
+
+private:
+    WorkerWorkspace& workspace(unsigned worker) {
+        auto& slot = workspaces_[worker];
+        if (!slot) slot.reset(new WorkerWorkspace(msize_, sizes_));
+        return *slot;
+    }
+
+    // Plans the tasks; false if the list should be evaluated serially.
+    bool prepare(const i64* ktnode, i64 nodes, const i64* looktb, const i64* ngrecd,
+                 NodePlan& plan, unsigned& participants) {
+        const ParallelSettings& settings = parallelSettings();
+        if (settings.threads < 2 || nodes < 2) return false;
+
+        std::vector<PlanNode> list(static_cast<size_t>(nodes));
+        std::vector<i64> nag1(102, 0);
+        nag1[1] = 1;
+        i64 footprint = 0;
+        for (i64 k = 0; k < nodes; ++k) {
+            const i64 type = ktnode[5 * k + 1];
+            if (type < 1 || type > 100) return false;
+            const i64* look = looktb + 6 * (type - 1);
+            const i64* group = ngrecd + 4 * (type - 1);
+            const i64 rank_in = look[0], rank_out = look[3];
+            const bool terminal = ktnode[5 * k + 4] == 1;
+            if (rank_in < 0 || rank_out < 0 || rank_out > 97 || group[2] < 0) return false;
+            if (terminal) {
+                const i64 electrons = rank_out - rank_in;
+                if (electrons < 1 || electrons > max_terminal_rank_) return false;
+            } else {
+                // The serial loop reports an exhausted workspace itself.
+                nag1[rank_out + 1] = nag1[rank_in + 1] + group[1];
+                if (nag1[rank_out + 1] + group[0] > msize_) return false;
+                footprint = std::max(footprint, nag1[rank_out + 1] + group[0]);
+                nag1[rank_out + 2] = nag1[rank_out + 1] + group[0];
+            }
+            list[static_cast<size_t>(k)] = {static_cast<int>(rank_in), static_cast<int>(rank_out), terminal,
+                                           static_cast<double>(group[2]) *
+                                               (terminal ? kTerminalNsPerRecord : kLaplaceNsPerRecord)};
+        }
+
+        double serial_cost = 0.0;
+        for (const PlanNode& node : list) serial_cost += node.cost;
+        if (serial_cost < settings.min_cost_ms * 1e6) return false;
+
+        // Each extra thread needs a private workspace.
+        const double per_thread = 8.0 * (static_cast<double>(footprint) + static_cast<double>(sizes_.densty) +
+                                         2.0 * static_cast<double>(sizes_.srvb) + static_cast<double>(sizes_.dm1) +
+                                         static_cast<double>(sizes_.dm2));
+        double budget = static_cast<double>(settings.memory_mb) * 1048576.0;
+        if (settings.memory_mb == 0) {
+            const double physical = static_cast<double>(physicalMemoryBytes());
+            const double map_bytes = 12.0 * static_cast<double>(vb2000::mapStore().capacity());
+            budget = physical > 0.0 ? std::max(0.0, 0.8 * physical - map_bytes - per_thread)
+                                    : per_thread * settings.threads;
+        }
+        const unsigned extra = static_cast<unsigned>(std::min<double>(settings.threads - 1, budget / per_thread));
+        participants = 1 + extra;
+        if (participants < 2) return false;
+
+        plan = planNodeTasks(list, participants * settings.tasks_per_thread, participants);
+        return plan.tasks.size() >= 2;
+    }
+
+    i64 msize_;
+    i64 max_terminal_rank_;
+    WorkSizes sizes_;
+    std::vector<std::unique_ptr<WorkerWorkspace>> workspaces_;
 };
 
 }  // namespace
@@ -317,6 +524,14 @@ void VBMATR(i64& __restrict__ N, i64& __restrict__ NS, i64& __restrict__ NORB, i
     FArr<double, 1> DM2(DM2_p, Dim(1, 0));
     FArr<double, 2> SS(SS_p, N, NORB);
     AlgebrantScratch AG(MSIZE);
+    ParallelNodes parallel_nodes(MSIZE, 2);
+    NodeWork main_work;
+    main_work.AG = &AG;
+    main_work.NAG1 = NAG1.ptr();
+    main_work.SRVB = SRVB.ptr();
+    main_work.HRVB = HRVB.ptr();
+    main_work.DM1 = DM1.ptr();
+    main_work.DM2 = DM2.ptr();
     std::vector<i64> KTNODE_v;
     FArr<i64, 2> KTNODE(nullptr, Dim(1,0), Dim(1,0));
     i64 IER{};
@@ -489,6 +704,8 @@ void VBMATR(i64& __restrict__ N, i64& __restrict__ NS, i64& __restrict__ NORB, i
     for (I_ = 1; I_ <= NORB2 * (NORB2 + 1) / 2; ++I_) {
         DM2(I_) = 0.0e0;
     }
+    parallel_nodes.setSizes({0, static_cast<size_t>(NSTR * (NSTR + 1) / 2), static_cast<size_t>(NORB2),
+                             static_cast<size_t>(NORB2 * (NORB2 + 1) / 2)});
     IDERANK = 0;
     { const i64 hi206_ = NSTR;
       for (ISTR = 1; ISTR <= hi206_; ++ISTR) {
@@ -507,145 +724,53 @@ void VBMATR(i64& __restrict__ N, i64& __restrict__ NS, i64& __restrict__ NORB, i
         }
         if (NS == 0) {
             GSYMBO(N, NS, NASTR.ptr(), ISTR, KTNODE.ptr(), NODES, IDERANK, MAXNODE);
-            for (KT = 1; KT <= NODES; ++KT) {
-                IABCD = KTNODE(1, KT);
-                ITYPE = KTNODE(2, KT);
-                IDTHIS = f_abs(KTNODE(3, KT));
-                IJVB = ISTR2 + IDTHIS;
-                NPARITY = 1;
-                if (KTNODE(3, KT) < 0) NPARITY = -1;
-                IDEN = KTNODE(5, KT);
-                IRANKL = LOOKTB(1, ITYPE);
-                IRANKH = LOOKTB(4, ITYPE);
-                if (IDEN != 1) {
-                    NAGH = NGRECD(1, ITYPE);
-                    NAGL = NGRECD(2, ITYPE);
-                    if (IRANKL == 0) {
-                        AG(1) = 1.0e0;
-                        NAG1(1) = 1;
-                    }
-                    NAG1(IRANKH + 1) = NAG1(IRANKL + 1) + NAGL;
-                    NADDL = NAG1(IRANKL + 1);
-                    NADDH = NAG1(IRANKH + 1);
-                    if (NADDH + NAGH > MSIZE) {
-                        {
-                            Out iow_(IOUTVB, nullptr, nullptr);
-                            iow_ << lit("ARRAY AG OUT OF BOUNDARY, STOP");
-                        }
-                        {
-                            Out iow_(IOUTVB, nullptr, nullptr);
-                            iow_ << lit("TOTAL, AVAILABLE=");
-                            iow_ << NADDH + NAGH;
-                            iow_ << MSIZE;
-                        }
-                        ABRTVB();
-                    }
-                    IA = IABCD;
-                    MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
-                    AG.ensure(NADDH + NAGH);
-                    LAPLACE(&AG(NADDL), &AG(NADDH), NAGH, IRANKH, &MAP(1, NADSTA), &SS(1, IA));
-                    for (LX = 1; LX <= NAGH; ++LX) {
-                        AG(NADDH - 1 + LX) = AG(NADDH - 1 + LX) * double(NPARITY);
-                    }
-                    NAG1(IRANKH + 2) = NAG1(IRANKH + 1) + NAGH;
-                } else {
-                    NAGH = NGRECD(1, ITYPE);
-                    NAGL = NGRECD(2, ITYPE);
-                    if (IRANKL == 0) {
-                        AG(1) = 1.0e0;
-                        NAG1(1) = 1;
-                    }
-                    NADD = NAG1(IRANKL + 1) - 1;
-                    CPARITY = CSTR(ISTR) * CSTR(IDTHIS) * double(NPARITY);
-                    CPA0 = CSTR(ISTR) * double(NPARITY);
-                    CPB0 = CSTR(IDTHIS) * double(NPARITY);
-                    if (ISTR != IDTHIS) {
-                        CPARITY = CPARITY + CPARITY;
-                        CPA0 = CPA0 + CPA0;
-                        CPB0 = CPB0 + CPB0;
-                    }
-                    IA = IABCD;
-                    LCRANK = IRANKH - IRANKL;
-                    IA = 0;
-                    IB = 0;
-                    IC = 0;
-                    ID = 0;
-                    if (LCRANK >= 4) {
-                        ID = IABCD / NPK3;
-                        IABCD = IABCD - ID * NPK3;
-                    }
-                    if (LCRANK >= 3) {
-                        IC = IABCD / NPK2;
-                        IABCD = IABCD - IC * NPK2;
-                    }
-                    if (LCRANK >= 2) {
-                        IB = IABCD / NPK1;
-                    }
-                    IA = IABCD - IB * NPK1;
-                    MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
-                    LX = NADSTA - 1;
-                    { const i64 hi207_ = N;
-                      for (IW = 1; IW <= hi207_; ++IW) {
-                        I_ = NASTR(IW, ISTR);
-                        if (I_ > IA) {
-                            IAI = IAA(I_) + IA;
-                        } else {
-                            IAI = IAA(IA) + I_;
-                        }
-                        if (LCRANK == 1) {
-                            LX = LX + 1;
-                            DVALUE = OVM(65 + MAP(2, LX));
-                            D11PARITY = DVALUE * CPARITY;
-                            D11PAR = DVALUE * double(NPARITY);
-                            DXAG = D11PARITY * AG(NADD + MAP(3, LX));
-                            DM1(IAI) = DM1(IAI) + DXAG;
-                            SRVB(IJVB) = SRVB(IJVB) + D11PAR * AG(NADD + MAP(3, LX)) * SIJ(IAI);
-                            HRVB(IJVB) = HRVB(IJVB) + D11PAR * AG(NADD + MAP(3, LX)) * HIJ(IAI);
-                        } else {
-                            { const i64 hi208_ = N;
-                              for (JW = 1; JW <= hi208_; ++JW) {
-                                if (JW == IW) goto L120;
-                                J = NASTR(JW, ISTR);
-                                if (J > IB) {
-                                    IBJ = IAA(J) + IB;
-                                } else {
-                                    IBJ = IAA(IB) + J;
-                                }
-                                if (LCRANK == 2) {
-                                    LX = LX + 1;
-                                    DVALUE = OVM(65 + MAP(2, LX));
-                                    D11PARITY = DVALUE * CPARITY;
-                                    D11PAR = DVALUE * double(NPARITY);
-                                    DXAG = D11PARITY * AG(NADD + MAP(3, LX));
-                                    if (IAI > IBJ) {
-                                        IIAJIB = IAA(IAI) + IBJ;
-                                    } else {
-                                        IIAJIB = IAA(IBJ) + IAI;
-                                    }
-                                    DM2(IIAJIB) = DM2(IIAJIB) + DXAG;
-                                    HRVB(IJVB) = HRVB(IJVB) + D11PAR * AG(NADD + MAP(3, LX)) * GIJKL(IIAJIB);
-                                } else {
-                                    {
-                                        Out iow_(IOUTVB, nullptr, nullptr);
-                                        iow_ << lit("WRONG DATA, STOP");
-                                    }
-                                    ABRTVB();
-                                }
-                                L120:;
-                            }
-                            }
-                        }
-                    }
-                    }
-                }
-            }
-        } else {
-            for (JSTR = 1; JSTR <= ISTR; ++JSTR) {
-                GSYMBO(N, NS, &NASTR(1, JSTR), lv<i64>(1), KTNODE.ptr(), NODES, IDERANK, MAXNODE);
-                for (KT = 1; KT <= NODES; ++KT) {
+            auto run_nodes = [&](i64 KT_first, i64 KT_last, NodeWork& W) {
+                // Private copies of everything the loop body assigns.
+                double CPA0{};
+                double CPARITY{};
+                double CPB0{};
+                double D11PAR{};
+                double D11PARITY{};
+                double DVALUE{};
+                double DXAG{};
+                i64 IA{};
+                i64 IABCD{};
+                i64 IAI{};
+                i64 IB{};
+                i64 IBJ{};
+                i64 IC{};
+                i64 ID{};
+                i64 IDEN{};
+                i64 IDTHIS{};
+                i64 IIAJIB{};
+                i64 IJVB{};
+                i64 IRANKH{};
+                i64 IRANKL{};
+                i64 ITYPE{};
+                i64 IW{};
+                i64 I_{};
+                i64 J{};
+                i64 JW{};
+                i64 KT{};
+                i64 LCRANK{};
+                i64 LX{};
+                i64 NADD{};
+                i64 NADDH{};
+                i64 NADDL{};
+                i64 NADSTA{};
+                i64 NAGH{};
+                i64 NAGL{};
+                i64 NPARITY{};
+                AlgebrantScratch& AG = *W.AG;
+                FArr<i64, 1> NAG1(W.NAG1, 100);
+                FArr<double, 1> SRVB(W.SRVB, Dim(1, 0));
+                FArr<double, 1> HRVB(W.HRVB, Dim(1, 0));
+                FArr<double, 1> DM1(W.DM1, Dim(1, 0));
+                FArr<double, 1> DM2(W.DM2, Dim(1, 0));
+                for (KT = KT_first; KT <= KT_last; ++KT) {
                     IABCD = KTNODE(1, KT);
                     ITYPE = KTNODE(2, KT);
-                    IDTHIS = JSTR;
+                    IDTHIS = f_abs(KTNODE(3, KT));
                     IJVB = ISTR2 + IDTHIS;
                     NPARITY = 1;
                     if (KTNODE(3, KT) < 0) NPARITY = -1;
@@ -719,8 +844,8 @@ void VBMATR(i64& __restrict__ N, i64& __restrict__ NS, i64& __restrict__ NORB, i
                         IA = IABCD - IB * NPK1;
                         MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
                         LX = NADSTA - 1;
-                        { const i64 hi209_ = N;
-                          for (IW = 1; IW <= hi209_; ++IW) {
+                        { const i64 hi207_ = N;
+                          for (IW = 1; IW <= hi207_; ++IW) {
                             I_ = NASTR(IW, ISTR);
                             if (I_ > IA) {
                                 IAI = IAA(I_) + IA;
@@ -737,9 +862,9 @@ void VBMATR(i64& __restrict__ N, i64& __restrict__ NS, i64& __restrict__ NORB, i
                                 SRVB(IJVB) = SRVB(IJVB) + D11PAR * AG(NADD + MAP(3, LX)) * SIJ(IAI);
                                 HRVB(IJVB) = HRVB(IJVB) + D11PAR * AG(NADD + MAP(3, LX)) * HIJ(IAI);
                             } else {
-                                { const i64 hi210_ = N;
-                                  for (JW = 1; JW <= hi210_; ++JW) {
-                                    if (JW == IW) goto L125;
+                                { const i64 hi208_ = N;
+                                  for (JW = 1; JW <= hi208_; ++JW) {
+                                    if (JW == IW) goto L120;
                                     J = NASTR(JW, ISTR);
                                     if (J > IB) {
                                         IBJ = IAA(J) + IB;
@@ -766,7 +891,7 @@ void VBMATR(i64& __restrict__ N, i64& __restrict__ NS, i64& __restrict__ NORB, i
                                         }
                                         ABRTVB();
                                     }
-                                    L125:;
+                                    L120:;
                                 }
                                 }
                             }
@@ -774,10 +899,193 @@ void VBMATR(i64& __restrict__ N, i64& __restrict__ NS, i64& __restrict__ NORB, i
                         }
                     }
                 }
+            };
+            parallel_nodes.run("VBMATR singlet", KTNODE.ptr(), NODES, LOOKTB.ptr(), NGRECD.ptr(), MAPINCORE == 1, main_work, run_nodes);
+        } else {
+            for (JSTR = 1; JSTR <= ISTR; ++JSTR) {
+                GSYMBO(N, NS, &NASTR(1, JSTR), lv<i64>(1), KTNODE.ptr(), NODES, IDERANK, MAXNODE);
+                auto run_nodes = [&](i64 KT_first, i64 KT_last, NodeWork& W) {
+                    // Private copies of everything the loop body assigns.
+                    double CPA0{};
+                    double CPARITY{};
+                    double CPB0{};
+                    double D11PAR{};
+                    double D11PARITY{};
+                    double DVALUE{};
+                    double DXAG{};
+                    i64 IA{};
+                    i64 IABCD{};
+                    i64 IAI{};
+                    i64 IB{};
+                    i64 IBJ{};
+                    i64 IC{};
+                    i64 ID{};
+                    i64 IDEN{};
+                    i64 IDTHIS{};
+                    i64 IIAJIB{};
+                    i64 IJVB{};
+                    i64 IRANKH{};
+                    i64 IRANKL{};
+                    i64 ITYPE{};
+                    i64 IW{};
+                    i64 I_{};
+                    i64 J{};
+                    i64 JW{};
+                    i64 KT{};
+                    i64 LCRANK{};
+                    i64 LX{};
+                    i64 NADD{};
+                    i64 NADDH{};
+                    i64 NADDL{};
+                    i64 NADSTA{};
+                    i64 NAGH{};
+                    i64 NAGL{};
+                    i64 NPARITY{};
+                    AlgebrantScratch& AG = *W.AG;
+                    FArr<i64, 1> NAG1(W.NAG1, 100);
+                    FArr<double, 1> SRVB(W.SRVB, Dim(1, 0));
+                    FArr<double, 1> HRVB(W.HRVB, Dim(1, 0));
+                    FArr<double, 1> DM1(W.DM1, Dim(1, 0));
+                    FArr<double, 1> DM2(W.DM2, Dim(1, 0));
+                    for (KT = KT_first; KT <= KT_last; ++KT) {
+                        IABCD = KTNODE(1, KT);
+                        ITYPE = KTNODE(2, KT);
+                        IDTHIS = JSTR;
+                        IJVB = ISTR2 + IDTHIS;
+                        NPARITY = 1;
+                        if (KTNODE(3, KT) < 0) NPARITY = -1;
+                        IDEN = KTNODE(5, KT);
+                        IRANKL = LOOKTB(1, ITYPE);
+                        IRANKH = LOOKTB(4, ITYPE);
+                        if (IDEN != 1) {
+                            NAGH = NGRECD(1, ITYPE);
+                            NAGL = NGRECD(2, ITYPE);
+                            if (IRANKL == 0) {
+                                AG(1) = 1.0e0;
+                                NAG1(1) = 1;
+                            }
+                            NAG1(IRANKH + 1) = NAG1(IRANKL + 1) + NAGL;
+                            NADDL = NAG1(IRANKL + 1);
+                            NADDH = NAG1(IRANKH + 1);
+                            if (NADDH + NAGH > MSIZE) {
+                                {
+                                    Out iow_(IOUTVB, nullptr, nullptr);
+                                    iow_ << lit("ARRAY AG OUT OF BOUNDARY, STOP");
+                                }
+                                {
+                                    Out iow_(IOUTVB, nullptr, nullptr);
+                                    iow_ << lit("TOTAL, AVAILABLE=");
+                                    iow_ << NADDH + NAGH;
+                                    iow_ << MSIZE;
+                                }
+                                ABRTVB();
+                            }
+                            IA = IABCD;
+                            MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
+                            AG.ensure(NADDH + NAGH);
+                            LAPLACE(&AG(NADDL), &AG(NADDH), NAGH, IRANKH, &MAP(1, NADSTA), &SS(1, IA));
+                            for (LX = 1; LX <= NAGH; ++LX) {
+                                AG(NADDH - 1 + LX) = AG(NADDH - 1 + LX) * double(NPARITY);
+                            }
+                            NAG1(IRANKH + 2) = NAG1(IRANKH + 1) + NAGH;
+                        } else {
+                            NAGH = NGRECD(1, ITYPE);
+                            NAGL = NGRECD(2, ITYPE);
+                            if (IRANKL == 0) {
+                                AG(1) = 1.0e0;
+                                NAG1(1) = 1;
+                            }
+                            NADD = NAG1(IRANKL + 1) - 1;
+                            CPARITY = CSTR(ISTR) * CSTR(IDTHIS) * double(NPARITY);
+                            CPA0 = CSTR(ISTR) * double(NPARITY);
+                            CPB0 = CSTR(IDTHIS) * double(NPARITY);
+                            if (ISTR != IDTHIS) {
+                                CPARITY = CPARITY + CPARITY;
+                                CPA0 = CPA0 + CPA0;
+                                CPB0 = CPB0 + CPB0;
+                            }
+                            IA = IABCD;
+                            LCRANK = IRANKH - IRANKL;
+                            IA = 0;
+                            IB = 0;
+                            IC = 0;
+                            ID = 0;
+                            if (LCRANK >= 4) {
+                                ID = IABCD / NPK3;
+                                IABCD = IABCD - ID * NPK3;
+                            }
+                            if (LCRANK >= 3) {
+                                IC = IABCD / NPK2;
+                                IABCD = IABCD - IC * NPK2;
+                            }
+                            if (LCRANK >= 2) {
+                                IB = IABCD / NPK1;
+                            }
+                            IA = IABCD - IB * NPK1;
+                            MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
+                            LX = NADSTA - 1;
+                            { const i64 hi209_ = N;
+                              for (IW = 1; IW <= hi209_; ++IW) {
+                                I_ = NASTR(IW, ISTR);
+                                if (I_ > IA) {
+                                    IAI = IAA(I_) + IA;
+                                } else {
+                                    IAI = IAA(IA) + I_;
+                                }
+                                if (LCRANK == 1) {
+                                    LX = LX + 1;
+                                    DVALUE = OVM(65 + MAP(2, LX));
+                                    D11PARITY = DVALUE * CPARITY;
+                                    D11PAR = DVALUE * double(NPARITY);
+                                    DXAG = D11PARITY * AG(NADD + MAP(3, LX));
+                                    DM1(IAI) = DM1(IAI) + DXAG;
+                                    SRVB(IJVB) = SRVB(IJVB) + D11PAR * AG(NADD + MAP(3, LX)) * SIJ(IAI);
+                                    HRVB(IJVB) = HRVB(IJVB) + D11PAR * AG(NADD + MAP(3, LX)) * HIJ(IAI);
+                                } else {
+                                    { const i64 hi210_ = N;
+                                      for (JW = 1; JW <= hi210_; ++JW) {
+                                        if (JW == IW) goto L125;
+                                        J = NASTR(JW, ISTR);
+                                        if (J > IB) {
+                                            IBJ = IAA(J) + IB;
+                                        } else {
+                                            IBJ = IAA(IB) + J;
+                                        }
+                                        if (LCRANK == 2) {
+                                            LX = LX + 1;
+                                            DVALUE = OVM(65 + MAP(2, LX));
+                                            D11PARITY = DVALUE * CPARITY;
+                                            D11PAR = DVALUE * double(NPARITY);
+                                            DXAG = D11PARITY * AG(NADD + MAP(3, LX));
+                                            if (IAI > IBJ) {
+                                                IIAJIB = IAA(IAI) + IBJ;
+                                            } else {
+                                                IIAJIB = IAA(IBJ) + IAI;
+                                            }
+                                            DM2(IIAJIB) = DM2(IIAJIB) + DXAG;
+                                            HRVB(IJVB) = HRVB(IJVB) + D11PAR * AG(NADD + MAP(3, LX)) * GIJKL(IIAJIB);
+                                        } else {
+                                            {
+                                                Out iow_(IOUTVB, nullptr, nullptr);
+                                                iow_ << lit("WRONG DATA, STOP");
+                                            }
+                                            ABRTVB();
+                                        }
+                                        L125:;
+                                    }
+                                    }
+                                }
+                            }
+                            }
+                        }
+                    }
+                };
+                parallel_nodes.run("VBMATR spin", KTNODE.ptr(), NODES, LOOKTB.ptr(), NGRECD.ptr(), MAPINCORE == 1, main_work, run_nodes);
             }
         }
     }
     }
+    parallel_nodes.reduce(nullptr, SRVB.ptr(), HRVB.ptr(), DM1.ptr(), DM2.ptr());
     for (IJ = 1; IJ <= NSTR * (NSTR + 1) / 2; ++IJ) {
         SRVB(IJ) = SRVB(IJ) / double(N);
     }
@@ -860,6 +1168,13 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
     FArr<double, 1> HESS(HESS_p, Dim(1, 0));
     FArr<double, 2> SS(SS_p, N, NORB);
     AlgebrantScratch AG(MSIZE);
+    ParallelNodes parallel_nodes(MSIZE, 4);
+    NodeWork main_work;
+    main_work.AG = &AG;
+    main_work.NAG1 = NAG1.ptr();
+    main_work.DENSTY = DENSTY.ptr();
+    main_work.SRVB = SRVB.ptr();
+    main_work.HRVB = HRVB.ptr();
     FArr<double, 1> DEVE(DEVE_p, Dim(1, 0));
     std::vector<i64> KTNODE_v;
     FArr<i64, 2> KTNODE(nullptr, Dim(1,0), Dim(1,0));
@@ -1168,6 +1483,7 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
     for (I_ = 1; I_ <= MLAST; ++I_) {
         DENSTY(I_) = 0.0e0;
     }
+    parallel_nodes.setSizes({static_cast<size_t>(MLAST), static_cast<size_t>(NSTR * (NSTR + 1) / 2), 0, 0});
     if (MVBM > 0) goto L150;
     { const i64 hi211_ = NSTR;
       for (ISTR = 1; ISTR <= hi211_; ++ISTR) {
@@ -1185,264 +1501,79 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
         }
         if (NSPIN == 0) {
             GSYMBO(N, NSPIN, NASTR.ptr(), ISTR, KTNODE.ptr(), NODES, IDERANK, MAXNODE);
-            for (KT = 1; KT <= NODES; ++KT) {
-                IABCD = KTNODE(1, KT);
-                ITYPE = KTNODE(2, KT);
-                IDTHIS = f_abs(KTNODE(3, KT));
-                IJVB = ISTR2 + IDTHIS;
-                NPARITY = 1;
-                if (KTNODE(3, KT) < 0) NPARITY = -1;
-                IDEN = KTNODE(5, KT);
-                IRANKL = LOOKTB(1, ITYPE);
-                IRANKH = LOOKTB(4, ITYPE);
-                if (IDEN != 1) {
-                    NAGH = NGRECD(1, ITYPE);
-                    NAGL = NGRECD(2, ITYPE);
-                    if (IRANKL == 0) {
-                        AG(1) = 1.0e0;
-                        NAG1(1) = 1;
-                    }
-                    NAG1(IRANKH + 1) = NAG1(IRANKL + 1) + NAGL;
-                    NADDL = NAG1(IRANKL + 1);
-                    NADDH = NAG1(IRANKH + 1);
-                    if (NADDH + NAGH > MAGSIZE) MAGSIZE = NADDH + NAGH;
-                    if (NADDH + NAGH > MSIZE) {
-                        {
-                            Out iow_(IOUTVB, nullptr, nullptr);
-                            iow_ << lit("ARRAY AG OUT OF BOUNDARY, STOP");
-                        }
-                        ABRTVB();
-                    }
-                    IA = IABCD;
-                    GETIOUNIT(lit("IOMAP   "), IOMAP);
-                    MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
-                    AG.ensure(NADDH + NAGH);
-                    LAPLACE(&AG(NADDL), &AG(NADDH), NAGH, IRANKH, &MAP(1, NADSTA), &SS(1, IA));
-                    for (LX = 1; LX <= NAGH; ++LX) {
-                        AG(NADDH - 1 + LX) = AG(NADDH - 1 + LX) * double(NPARITY);
-                    }
-                    NAG1(IRANKH + 2) = NAG1(IRANKH + 1) + NAGH;
-                } else {
-                    NAGH = NGRECD(1, ITYPE);
-                    NAGL = NGRECD(2, ITYPE);
-                    if (IRANKL == 0) {
-                        AG(1) = 1.0e0;
-                        NAG1(1) = 1;
-                    }
-                    NADD = NAG1(IRANKL + 1) - 1;
-                    ISQ1 = (ISTR - 1) * NORB2;
-                    JSQ1 = (IDTHIS - 1) * NORB2;
-                    ISQ2 = (ISTR - 1) * NORB2 * (NORB2 + 1) / 2;
-                    JSQ2 = (IDTHIS - 1) * NORB2 * (NORB2 + 1) / 2;
-                    CPARITY = CSTR(ISTR) * CSTR(IDTHIS) * double(NPARITY);
-                    CPA0 = CSTR(ISTR) * double(NPARITY);
-                    CPB0 = CSTR(IDTHIS) * double(NPARITY);
-                    if (ISTR != IDTHIS) {
-                        CPARITY = CPARITY + CPARITY;
-                        CPA0 = CPA0 + CPA0;
-                        CPB0 = CPB0 + CPB0;
-                    }
-                    IA = IABCD;
-                    LCRANK = IRANKH - IRANKL;
-                    IA = 0;
-                    IB = 0;
-                    IC = 0;
-                    ID = 0;
-                    if (LCRANK >= 4) {
-                        ID = IABCD / NPK3;
-                        IABCD = IABCD - ID * NPK3;
-                    }
-                    if (LCRANK >= 3) {
-                        IC = IABCD / NPK2;
-                        IABCD = IABCD - IC * NPK2;
-                    }
-                    if (LCRANK >= 2) {
-                        IB = IABCD / NPK1;
-                    }
-                    IA = IABCD - IB * NPK1;
-                    MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
-                    LX = NADSTA - 1;
-                    { const i64 hi212_ = N;
-                      for (IW = 1; IW <= hi212_; ++IW) {
-                        I_ = NASTR(IW, ISTR);
-                        if (I_ > IA) {
-                            IAI = IAA(I_) + IA;
-                        } else {
-                            IAI = IAA(IA) + I_;
-                        }
-                        if (LCRANK == 1) {
-                            LX = LX + 1;
-                            DVALUE = 1.0e0 / double(MAP(2, LX));
-                            D11PARITY = DVALUE * CPARITY;
-                            CPA = CPA0 * DVALUE;
-                            CPB = CPB0 * DVALUE;
-                            D11PAR = DVALUE * double(NPARITY);
-                            DXAG = D11PARITY * AG(NADD + MAP(3, LX));
-                            CPAG = CPA * AG(NADD + MAP(3, LX));
-                            CPBG = CPB * AG(NADD + MAP(3, LX));
-                            DENSTY(N1SD + IAI) = DENSTY(N1SD + IAI) + DXAG;
-                            DENSTY(M1SD + ISQ1 + IAI) = DENSTY(M1SD + ISQ1 + IAI) + CPBG;
-                            DENSTY(M1SD + JSQ1 + IAI) = DENSTY(M1SD + JSQ1 + IAI) + CPAG;
-                            SSSS = AG(NADD + MAP(3, LX)) * SIJ(IAI);
-                            HHHH = AG(NADD + MAP(3, LX)) * HIJ(IAI);
-                            SRVB(IJVB) = SRVB(IJVB) + SSSS * D11PAR;
-                            HRVB(IJVB) = HRVB(IJVB) + HHHH * D11PAR;
-                        } else {
-                            { const i64 hi213_ = N;
-                              for (JW = 1; JW <= hi213_; ++JW) {
-                                if (JW == IW) goto L120;
-                                J = NASTR(JW, ISTR);
-                                if (J > IB) {
-                                    IBJ = IAA(J) + IB;
-                                } else {
-                                    IBJ = IAA(IB) + J;
-                                }
-                                if (LCRANK == 2) {
-                                    LX = LX + 1;
-                                    DVALUE = OVM(65 + MAP(2, LX));
-                                    D11PARITY = DVALUE * CPARITY;
-                                    CPA = CPA0 * DVALUE;
-                                    CPB = CPB0 * DVALUE;
-                                    D11PAR = DVALUE * double(NPARITY);
-                                    DXAG = D11PARITY * AG(NADD + MAP(3, LX));
-                                    CPAG = CPA * AG(NADD + MAP(3, LX));
-                                    CPBG = CPB * AG(NADD + MAP(3, LX));
-                                    if (IAI > IBJ) {
-                                        IIAJIB = IAA(IAI) + IBJ;
-                                    } else {
-                                        IIAJIB = IAA(IBJ) + IAI;
-                                    }
-                                    DENSTY(N2SD + IIAJIB) = DENSTY(N2SD + IIAJIB) + DXAG;
-                                    DENSTY(M2SD + ISQ2 + IIAJIB) = DENSTY(M2SD + ISQ2 + IIAJIB) + CPBG;
-                                    DENSTY(M2SD + JSQ2 + IIAJIB) = DENSTY(M2SD + JSQ2 + IIAJIB) + CPAG;
-                                    DENSTY(N1HD + IAI) = DENSTY(N1HD + IAI) + DXAG * HIJ(IBJ);
-                                    DENSTY(N1HD + IBJ) = DENSTY(N1HD + IBJ) + DXAG * HIJ(IAI);
-                                    DENSTY(M1HD + ISQ1 + IAI) = DENSTY(M1HD + ISQ1 + IAI) + CPBG * HIJ(IBJ);
-                                    DENSTY(M1HD + ISQ1 + IBJ) = DENSTY(M1HD + ISQ1 + IBJ) + CPBG * HIJ(IAI);
-                                    DENSTY(M1HD + JSQ1 + IAI) = DENSTY(M1HD + JSQ1 + IAI) + CPAG * HIJ(IBJ);
-                                    DENSTY(M1HD + JSQ1 + IBJ) = DENSTY(M1HD + JSQ1 + IBJ) + CPAG * HIJ(IAI);
-                                    GGGG = AG(NADD + MAP(3, LX)) * GIJKL(IIAJIB);
-                                    HRVB(IJVB) = HRVB(IJVB) + GGGG * D11PAR;
-                                } else {
-                                    { const i64 hi214_ = N;
-                                      for (KW = 1; KW <= hi214_; ++KW) {
-                                        if (KW == JW || KW == IW) goto L130;
-                                        K = NASTR(KW, ISTR);
-                                        if (K > IC) {
-                                            ICK = IAA(K) + IC;
-                                        } else {
-                                            ICK = IAA(IC) + K;
-                                        }
-                                        INDXW(1) = IAI;
-                                        INDXW(2) = IBJ;
-                                        INDXW(3) = ICK;
-                                        if (LCRANK == 3) {
-                                            LX = LX + 1;
-                                            DVALUE = OVM(65 + MAP(2, LX));
-                                            DXAG = DVALUE * CPARITY * AG(NADD + MAP(3, LX));
-                                            CPAG = CPA0 * DVALUE * AG(NADD + MAP(3, LX));
-                                            CPBG = CPB0 * DVALUE * AG(NADD + MAP(3, LX));
-                                            if (IAI > IBJ) {
-                                                IIAJIB = IAA(IAI) + IBJ;
-                                            } else {
-                                                IIAJIB = IAA(IBJ) + IAI;
-                                            }
-                                            if (IAI > ICK) {
-                                                IIAKIC = IAA(IAI) + ICK;
-                                            } else {
-                                                IIAKIC = IAA(ICK) + IAI;
-                                            }
-                                            if (IBJ > ICK) {
-                                                JIBKIC = IAA(IBJ) + ICK;
-                                            } else {
-                                                JIBKIC = IAA(ICK) + IBJ;
-                                            }
-                                            SETINXN(lv<i64>(3), INDXW.ptr(), N3);
-                                            DENSTY(N3SD + N3) = DENSTY(N3SD + N3) + DXAG;
-                                            DENSTY(N2HD + JIBKIC) = DENSTY(N2HD + JIBKIC) + DXAG * HIJ(IAI);
-                                            DENSTY(N2HD + IIAKIC) = DENSTY(N2HD + IIAKIC) + DXAG * HIJ(IBJ);
-                                            DENSTY(N2HD + IIAJIB) = DENSTY(N2HD + IIAJIB) + DXAG * HIJ(ICK);
-                                            DENSTY(N1HD + IAI) = DENSTY(N1HD + IAI) + DXAG * GIJKL(JIBKIC);
-                                            DENSTY(N1HD + IBJ) = DENSTY(N1HD + IBJ) + DXAG * GIJKL(IIAKIC);
-                                            DENSTY(N1HD + ICK) = DENSTY(N1HD + ICK) + DXAG * GIJKL(IIAJIB);
-                                            DENSTY(M1HD + ISQ1 + IAI) = DENSTY(M1HD + ISQ1 + IAI) + CPBG * GIJKL(JIBKIC);
-                                            DENSTY(M1HD + ISQ1 + IBJ) = DENSTY(M1HD + ISQ1 + IBJ) + CPBG * GIJKL(IIAKIC);
-                                            DENSTY(M1HD + ISQ1 + ICK) = DENSTY(M1HD + ISQ1 + ICK) + CPBG * GIJKL(IIAJIB);
-                                            DENSTY(M1HD + JSQ1 + IAI) = DENSTY(M1HD + JSQ1 + IAI) + CPAG * GIJKL(JIBKIC);
-                                            DENSTY(M1HD + JSQ1 + IBJ) = DENSTY(M1HD + JSQ1 + IBJ) + CPAG * GIJKL(IIAKIC);
-                                            DENSTY(M1HD + JSQ1 + ICK) = DENSTY(M1HD + JSQ1 + ICK) + CPAG * GIJKL(IIAJIB);
-                                        } else {
-                                            for (LW = 1; LW <= N; ++LW) {
-                                                if (LW == KW || LW == JW || LW == IW) goto L140;
-                                                L = NASTR(LW, ISTR);
-                                                if (L > ID) {
-                                                    IDL = IAA(L) + ID;
-                                                } else {
-                                                    IDL = IAA(ID) + L;
-                                                }
-                                                INDXW(4) = IDL;
-                                                if (LCRANK == 4) {
-                                                    LX = LX + 1;
-                                                    DXAG = CPARITY * OVM(65 + MAP(2, LX)) * AG(NADD + MAP(3, LX));
-                                                    if (IAI > IBJ) {
-                                                        IIAJIB = IAA(IAI) + IBJ;
-                                                    } else {
-                                                        IIAJIB = IAA(IBJ) + IAI;
-                                                    }
-                                                    if (ICK > IDL) {
-                                                        KICLID = IAA(ICK) + IDL;
-                                                    } else {
-                                                        KICLID = IAA(IDL) + ICK;
-                                                    }
-                                                    if (IAI > ICK) {
-                                                        IIAKIC = IAA(IAI) + ICK;
-                                                    } else {
-                                                        IIAKIC = IAA(ICK) + IAI;
-                                                    }
-                                                    if (IBJ > IDL) {
-                                                        JIBLID = IAA(IBJ) + IDL;
-                                                    } else {
-                                                        JIBLID = IAA(IDL) + IBJ;
-                                                    }
-                                                    if (IAI > IDL) {
-                                                        IIALID = IAA(IAI) + IDL;
-                                                    } else {
-                                                        IIALID = IAA(IDL) + IAI;
-                                                    }
-                                                    if (IBJ > ICK) {
-                                                        JIBKIC = IAA(IBJ) + ICK;
-                                                    } else {
-                                                        JIBKIC = IAA(ICK) + IBJ;
-                                                    }
-                                                    DENSTY(N2HD + IIAJIB) = DENSTY(N2HD + IIAJIB) + DXAG * GIJKL(KICLID);
-                                                    DENSTY(N2HD + IIAKIC) = DENSTY(N2HD + IIAKIC) + DXAG * GIJKL(JIBLID);
-                                                    DENSTY(N2HD + IIALID) = DENSTY(N2HD + IIALID) + DXAG * GIJKL(JIBKIC);
-                                                    DENSTY(N2HD + JIBKIC) = DENSTY(N2HD + JIBKIC) + DXAG * GIJKL(IIALID);
-                                                    DENSTY(N2HD + JIBLID) = DENSTY(N2HD + JIBLID) + DXAG * GIJKL(IIAKIC);
-                                                    DENSTY(N2HD + KICLID) = DENSTY(N2HD + KICLID) + DXAG * GIJKL(IIAJIB);
-                                                }
-                                                L140:;
-                                            }
-                                        }
-                                        L130:;
-                                    }
-                                    }
-                                }
-                                L120:;
-                            }
-                            }
-                        }
-                    }
-                    }
-                }
-            }
-        } else {
-            for (JSTR = 1; JSTR <= ISTR; ++JSTR) {
-                GSYMBO(N, NSPIN, &NASTR(1, JSTR), lv<i64>(1), KTNODE.ptr(), NODES, IDERANK, MAXNODE);
-                for (KT = 1; KT <= NODES; ++KT) {
+            auto run_nodes = [&](i64 KT_first, i64 KT_last, NodeWork& W) {
+                // Private copies of everything the loop body assigns.
+                double CPA{};
+                double CPA0{};
+                double CPAG{};
+                double CPARITY{};
+                double CPB{};
+                double CPB0{};
+                double CPBG{};
+                double D11PAR{};
+                double D11PARITY{};
+                double DVALUE{};
+                double DXAG{};
+                double GGGG{};
+                double HHHH{};
+                i64 IA{};
+                i64 IABCD{};
+                i64 IAI{};
+                i64 IB{};
+                i64 IBJ{};
+                i64 IC{};
+                i64 ICK{};
+                i64 ID{};
+                i64 IDEN{};
+                i64 IDL{};
+                i64 IDTHIS{};
+                i64 IIAJIB{};
+                i64 IIAKIC{};
+                i64 IIALID{};
+                i64 IJVB{};
+                i64 IOMAP{};
+                i64 IRANKH{};
+                i64 IRANKL{};
+                i64 ISQ1{};
+                i64 ISQ2{};
+                i64 ITYPE{};
+                i64 IW{};
+                i64 I_{};
+                i64 J{};
+                i64 JIBKIC{};
+                i64 JIBLID{};
+                i64 JSQ1{};
+                i64 JSQ2{};
+                i64 JW{};
+                i64 K{};
+                i64 KICLID{};
+                i64 KT{};
+                i64 KW{};
+                i64 L{};
+                i64 LCRANK{};
+                i64 LW{};
+                i64 LX{};
+                i64 MAGSIZE{};
+                i64 N3{};
+                i64 NADD{};
+                i64 NADDH{};
+                i64 NADDL{};
+                i64 NADSTA{};
+                i64 NAGH{};
+                i64 NAGL{};
+                i64 NPARITY{};
+                double SSSS{};
+                i64 INDXW_s[100];
+                FArr<i64, 1> INDXW(INDXW_s, 100);
+                AlgebrantScratch& AG = *W.AG;
+                FArr<i64, 1> NAG1(W.NAG1, 100);
+                FArr<double, 1> SRVB(W.SRVB, Dim(1, 0));
+                FArr<double, 1> HRVB(W.HRVB, Dim(1, 0));
+                FArr<double, 1> DENSTY(W.DENSTY, Dim(1, 0));
+                for (KT = KT_first; KT <= KT_last; ++KT) {
                     IABCD = KTNODE(1, KT);
                     ITYPE = KTNODE(2, KT);
-                    IDTHIS = JSTR;
+                    IDTHIS = f_abs(KTNODE(3, KT));
                     IJVB = ISTR2 + IDTHIS;
                     NPARITY = 1;
                     if (KTNODE(3, KT) < 0) NPARITY = -1;
@@ -1459,6 +1590,7 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
                         NAG1(IRANKH + 1) = NAG1(IRANKL + 1) + NAGL;
                         NADDL = NAG1(IRANKL + 1);
                         NADDH = NAG1(IRANKH + 1);
+                        if (NADDH + NAGH > MAGSIZE) MAGSIZE = NADDH + NAGH;
                         if (NADDH + NAGH > MSIZE) {
                             {
                                 Out iow_(IOUTVB, nullptr, nullptr);
@@ -1467,6 +1599,7 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
                             ABRTVB();
                         }
                         IA = IABCD;
+                        GETIOUNIT(lit("IOMAP   "), IOMAP);
                         MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
                         AG.ensure(NADDH + NAGH);
                         LAPLACE(&AG(NADDL), &AG(NADDH), NAGH, IRANKH, &MAP(1, NADSTA), &SS(1, IA));
@@ -1514,8 +1647,8 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
                         IA = IABCD - IB * NPK1;
                         MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
                         LX = NADSTA - 1;
-                        { const i64 hi215_ = N;
-                          for (IW = 1; IW <= hi215_; ++IW) {
+                        { const i64 hi212_ = N;
+                          for (IW = 1; IW <= hi212_; ++IW) {
                             I_ = NASTR(IW, ISTR);
                             if (I_ > IA) {
                                 IAI = IAA(I_) + IA;
@@ -1540,15 +1673,10 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
                                 SRVB(IJVB) = SRVB(IJVB) + SSSS * D11PAR;
                                 HRVB(IJVB) = HRVB(IJVB) + HHHH * D11PAR;
                             } else {
-                                { const i64 hi216_ = N;
-                                  for (JW = 1; JW <= hi216_; ++JW) {
-                                    if (JW == IW) goto L125;
+                                { const i64 hi213_ = N;
+                                  for (JW = 1; JW <= hi213_; ++JW) {
+                                    if (JW == IW) goto L120;
                                     J = NASTR(JW, ISTR);
-                                    if (J > IB) {
-                                        IBJ = IAA(J) + IB;
-                                    } else {
-                                        IBJ = IAA(IB) + J;
-                                    }
                                     if (J > IB) {
                                         IBJ = IAA(J) + IB;
                                     } else {
@@ -1581,9 +1709,9 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
                                         GGGG = AG(NADD + MAP(3, LX)) * GIJKL(IIAJIB);
                                         HRVB(IJVB) = HRVB(IJVB) + GGGG * D11PAR;
                                     } else {
-                                        { const i64 hi217_ = N;
-                                          for (KW = 1; KW <= hi217_; ++KW) {
-                                            if (KW == JW || KW == IW) goto L135;
+                                        { const i64 hi214_ = N;
+                                          for (KW = 1; KW <= hi214_; ++KW) {
+                                            if (KW == JW || KW == IW) goto L130;
                                             K = NASTR(KW, ISTR);
                                             if (K > IC) {
                                                 ICK = IAA(K) + IC;
@@ -1630,7 +1758,7 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
                                                 DENSTY(M1HD + JSQ1 + ICK) = DENSTY(M1HD + JSQ1 + ICK) + CPAG * GIJKL(IIAJIB);
                                             } else {
                                                 for (LW = 1; LW <= N; ++LW) {
-                                                    if (LW == KW || LW == JW || LW == IW) goto L145;
+                                                    if (LW == KW || LW == JW || LW == IW) goto L140;
                                                     L = NASTR(LW, ISTR);
                                                     if (L > ID) {
                                                         IDL = IAA(L) + ID;
@@ -1678,14 +1806,14 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
                                                         DENSTY(N2HD + JIBLID) = DENSTY(N2HD + JIBLID) + DXAG * GIJKL(IIAKIC);
                                                         DENSTY(N2HD + KICLID) = DENSTY(N2HD + KICLID) + DXAG * GIJKL(IIAJIB);
                                                     }
-                                                    L145:;
+                                                    L140:;
                                                 }
                                             }
-                                            L135:;
+                                            L130:;
                                         }
                                         }
                                     }
-                                    L125:;
+                                    L120:;
                                 }
                                 }
                             }
@@ -1693,10 +1821,339 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
                         }
                     }
                 }
+            };
+            parallel_nodes.run("VBHESS singlet", KTNODE.ptr(), NODES, LOOKTB.ptr(), NGRECD.ptr(), MAPINCORE == 1, main_work, run_nodes);
+        } else {
+            for (JSTR = 1; JSTR <= ISTR; ++JSTR) {
+                GSYMBO(N, NSPIN, &NASTR(1, JSTR), lv<i64>(1), KTNODE.ptr(), NODES, IDERANK, MAXNODE);
+                auto run_nodes = [&](i64 KT_first, i64 KT_last, NodeWork& W) {
+                    // Private copies of everything the loop body assigns.
+                    double CPA{};
+                    double CPA0{};
+                    double CPAG{};
+                    double CPARITY{};
+                    double CPB{};
+                    double CPB0{};
+                    double CPBG{};
+                    double D11PAR{};
+                    double D11PARITY{};
+                    double DVALUE{};
+                    double DXAG{};
+                    double GGGG{};
+                    double HHHH{};
+                    i64 IA{};
+                    i64 IABCD{};
+                    i64 IAI{};
+                    i64 IB{};
+                    i64 IBJ{};
+                    i64 IC{};
+                    i64 ICK{};
+                    i64 ID{};
+                    i64 IDEN{};
+                    i64 IDL{};
+                    i64 IDTHIS{};
+                    i64 IIAJIB{};
+                    i64 IIAKIC{};
+                    i64 IIALID{};
+                    i64 IJVB{};
+                    i64 IRANKH{};
+                    i64 IRANKL{};
+                    i64 ISQ1{};
+                    i64 ISQ2{};
+                    i64 ITYPE{};
+                    i64 IW{};
+                    i64 I_{};
+                    i64 J{};
+                    i64 JIBKIC{};
+                    i64 JIBLID{};
+                    i64 JSQ1{};
+                    i64 JSQ2{};
+                    i64 JW{};
+                    i64 K{};
+                    i64 KICLID{};
+                    i64 KT{};
+                    i64 KW{};
+                    i64 L{};
+                    i64 LCRANK{};
+                    i64 LW{};
+                    i64 LX{};
+                    i64 N3{};
+                    i64 NADD{};
+                    i64 NADDH{};
+                    i64 NADDL{};
+                    i64 NADSTA{};
+                    i64 NAGH{};
+                    i64 NAGL{};
+                    i64 NPARITY{};
+                    double SSSS{};
+                    i64 INDXW_s[100];
+                    FArr<i64, 1> INDXW(INDXW_s, 100);
+                    AlgebrantScratch& AG = *W.AG;
+                    FArr<i64, 1> NAG1(W.NAG1, 100);
+                    FArr<double, 1> SRVB(W.SRVB, Dim(1, 0));
+                    FArr<double, 1> HRVB(W.HRVB, Dim(1, 0));
+                    FArr<double, 1> DENSTY(W.DENSTY, Dim(1, 0));
+                    for (KT = KT_first; KT <= KT_last; ++KT) {
+                        IABCD = KTNODE(1, KT);
+                        ITYPE = KTNODE(2, KT);
+                        IDTHIS = JSTR;
+                        IJVB = ISTR2 + IDTHIS;
+                        NPARITY = 1;
+                        if (KTNODE(3, KT) < 0) NPARITY = -1;
+                        IDEN = KTNODE(5, KT);
+                        IRANKL = LOOKTB(1, ITYPE);
+                        IRANKH = LOOKTB(4, ITYPE);
+                        if (IDEN != 1) {
+                            NAGH = NGRECD(1, ITYPE);
+                            NAGL = NGRECD(2, ITYPE);
+                            if (IRANKL == 0) {
+                                AG(1) = 1.0e0;
+                                NAG1(1) = 1;
+                            }
+                            NAG1(IRANKH + 1) = NAG1(IRANKL + 1) + NAGL;
+                            NADDL = NAG1(IRANKL + 1);
+                            NADDH = NAG1(IRANKH + 1);
+                            if (NADDH + NAGH > MSIZE) {
+                                {
+                                    Out iow_(IOUTVB, nullptr, nullptr);
+                                    iow_ << lit("ARRAY AG OUT OF BOUNDARY, STOP");
+                                }
+                                ABRTVB();
+                            }
+                            IA = IABCD;
+                            MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
+                            AG.ensure(NADDH + NAGH);
+                            LAPLACE(&AG(NADDL), &AG(NADDH), NAGH, IRANKH, &MAP(1, NADSTA), &SS(1, IA));
+                            for (LX = 1; LX <= NAGH; ++LX) {
+                                AG(NADDH - 1 + LX) = AG(NADDH - 1 + LX) * double(NPARITY);
+                            }
+                            NAG1(IRANKH + 2) = NAG1(IRANKH + 1) + NAGH;
+                        } else {
+                            NAGH = NGRECD(1, ITYPE);
+                            NAGL = NGRECD(2, ITYPE);
+                            if (IRANKL == 0) {
+                                AG(1) = 1.0e0;
+                                NAG1(1) = 1;
+                            }
+                            NADD = NAG1(IRANKL + 1) - 1;
+                            ISQ1 = (ISTR - 1) * NORB2;
+                            JSQ1 = (IDTHIS - 1) * NORB2;
+                            ISQ2 = (ISTR - 1) * NORB2 * (NORB2 + 1) / 2;
+                            JSQ2 = (IDTHIS - 1) * NORB2 * (NORB2 + 1) / 2;
+                            CPARITY = CSTR(ISTR) * CSTR(IDTHIS) * double(NPARITY);
+                            CPA0 = CSTR(ISTR) * double(NPARITY);
+                            CPB0 = CSTR(IDTHIS) * double(NPARITY);
+                            if (ISTR != IDTHIS) {
+                                CPARITY = CPARITY + CPARITY;
+                                CPA0 = CPA0 + CPA0;
+                                CPB0 = CPB0 + CPB0;
+                            }
+                            IA = IABCD;
+                            LCRANK = IRANKH - IRANKL;
+                            IA = 0;
+                            IB = 0;
+                            IC = 0;
+                            ID = 0;
+                            if (LCRANK >= 4) {
+                                ID = IABCD / NPK3;
+                                IABCD = IABCD - ID * NPK3;
+                            }
+                            if (LCRANK >= 3) {
+                                IC = IABCD / NPK2;
+                                IABCD = IABCD - IC * NPK2;
+                            }
+                            if (LCRANK >= 2) {
+                                IB = IABCD / NPK1;
+                            }
+                            IA = IABCD - IB * NPK1;
+                            MAPADD(IOMAP, ITYPE, NADSTA, lv<i64>(MM));
+                            LX = NADSTA - 1;
+                            { const i64 hi215_ = N;
+                              for (IW = 1; IW <= hi215_; ++IW) {
+                                I_ = NASTR(IW, ISTR);
+                                if (I_ > IA) {
+                                    IAI = IAA(I_) + IA;
+                                } else {
+                                    IAI = IAA(IA) + I_;
+                                }
+                                if (LCRANK == 1) {
+                                    LX = LX + 1;
+                                    DVALUE = 1.0e0 / double(MAP(2, LX));
+                                    D11PARITY = DVALUE * CPARITY;
+                                    CPA = CPA0 * DVALUE;
+                                    CPB = CPB0 * DVALUE;
+                                    D11PAR = DVALUE * double(NPARITY);
+                                    DXAG = D11PARITY * AG(NADD + MAP(3, LX));
+                                    CPAG = CPA * AG(NADD + MAP(3, LX));
+                                    CPBG = CPB * AG(NADD + MAP(3, LX));
+                                    DENSTY(N1SD + IAI) = DENSTY(N1SD + IAI) + DXAG;
+                                    DENSTY(M1SD + ISQ1 + IAI) = DENSTY(M1SD + ISQ1 + IAI) + CPBG;
+                                    DENSTY(M1SD + JSQ1 + IAI) = DENSTY(M1SD + JSQ1 + IAI) + CPAG;
+                                    SSSS = AG(NADD + MAP(3, LX)) * SIJ(IAI);
+                                    HHHH = AG(NADD + MAP(3, LX)) * HIJ(IAI);
+                                    SRVB(IJVB) = SRVB(IJVB) + SSSS * D11PAR;
+                                    HRVB(IJVB) = HRVB(IJVB) + HHHH * D11PAR;
+                                } else {
+                                    { const i64 hi216_ = N;
+                                      for (JW = 1; JW <= hi216_; ++JW) {
+                                        if (JW == IW) goto L125;
+                                        J = NASTR(JW, ISTR);
+                                        if (J > IB) {
+                                            IBJ = IAA(J) + IB;
+                                        } else {
+                                            IBJ = IAA(IB) + J;
+                                        }
+                                        if (J > IB) {
+                                            IBJ = IAA(J) + IB;
+                                        } else {
+                                            IBJ = IAA(IB) + J;
+                                        }
+                                        if (LCRANK == 2) {
+                                            LX = LX + 1;
+                                            DVALUE = OVM(65 + MAP(2, LX));
+                                            D11PARITY = DVALUE * CPARITY;
+                                            CPA = CPA0 * DVALUE;
+                                            CPB = CPB0 * DVALUE;
+                                            D11PAR = DVALUE * double(NPARITY);
+                                            DXAG = D11PARITY * AG(NADD + MAP(3, LX));
+                                            CPAG = CPA * AG(NADD + MAP(3, LX));
+                                            CPBG = CPB * AG(NADD + MAP(3, LX));
+                                            if (IAI > IBJ) {
+                                                IIAJIB = IAA(IAI) + IBJ;
+                                            } else {
+                                                IIAJIB = IAA(IBJ) + IAI;
+                                            }
+                                            DENSTY(N2SD + IIAJIB) = DENSTY(N2SD + IIAJIB) + DXAG;
+                                            DENSTY(M2SD + ISQ2 + IIAJIB) = DENSTY(M2SD + ISQ2 + IIAJIB) + CPBG;
+                                            DENSTY(M2SD + JSQ2 + IIAJIB) = DENSTY(M2SD + JSQ2 + IIAJIB) + CPAG;
+                                            DENSTY(N1HD + IAI) = DENSTY(N1HD + IAI) + DXAG * HIJ(IBJ);
+                                            DENSTY(N1HD + IBJ) = DENSTY(N1HD + IBJ) + DXAG * HIJ(IAI);
+                                            DENSTY(M1HD + ISQ1 + IAI) = DENSTY(M1HD + ISQ1 + IAI) + CPBG * HIJ(IBJ);
+                                            DENSTY(M1HD + ISQ1 + IBJ) = DENSTY(M1HD + ISQ1 + IBJ) + CPBG * HIJ(IAI);
+                                            DENSTY(M1HD + JSQ1 + IAI) = DENSTY(M1HD + JSQ1 + IAI) + CPAG * HIJ(IBJ);
+                                            DENSTY(M1HD + JSQ1 + IBJ) = DENSTY(M1HD + JSQ1 + IBJ) + CPAG * HIJ(IAI);
+                                            GGGG = AG(NADD + MAP(3, LX)) * GIJKL(IIAJIB);
+                                            HRVB(IJVB) = HRVB(IJVB) + GGGG * D11PAR;
+                                        } else {
+                                            { const i64 hi217_ = N;
+                                              for (KW = 1; KW <= hi217_; ++KW) {
+                                                if (KW == JW || KW == IW) goto L135;
+                                                K = NASTR(KW, ISTR);
+                                                if (K > IC) {
+                                                    ICK = IAA(K) + IC;
+                                                } else {
+                                                    ICK = IAA(IC) + K;
+                                                }
+                                                INDXW(1) = IAI;
+                                                INDXW(2) = IBJ;
+                                                INDXW(3) = ICK;
+                                                if (LCRANK == 3) {
+                                                    LX = LX + 1;
+                                                    DVALUE = OVM(65 + MAP(2, LX));
+                                                    DXAG = DVALUE * CPARITY * AG(NADD + MAP(3, LX));
+                                                    CPAG = CPA0 * DVALUE * AG(NADD + MAP(3, LX));
+                                                    CPBG = CPB0 * DVALUE * AG(NADD + MAP(3, LX));
+                                                    if (IAI > IBJ) {
+                                                        IIAJIB = IAA(IAI) + IBJ;
+                                                    } else {
+                                                        IIAJIB = IAA(IBJ) + IAI;
+                                                    }
+                                                    if (IAI > ICK) {
+                                                        IIAKIC = IAA(IAI) + ICK;
+                                                    } else {
+                                                        IIAKIC = IAA(ICK) + IAI;
+                                                    }
+                                                    if (IBJ > ICK) {
+                                                        JIBKIC = IAA(IBJ) + ICK;
+                                                    } else {
+                                                        JIBKIC = IAA(ICK) + IBJ;
+                                                    }
+                                                    SETINXN(lv<i64>(3), INDXW.ptr(), N3);
+                                                    DENSTY(N3SD + N3) = DENSTY(N3SD + N3) + DXAG;
+                                                    DENSTY(N2HD + JIBKIC) = DENSTY(N2HD + JIBKIC) + DXAG * HIJ(IAI);
+                                                    DENSTY(N2HD + IIAKIC) = DENSTY(N2HD + IIAKIC) + DXAG * HIJ(IBJ);
+                                                    DENSTY(N2HD + IIAJIB) = DENSTY(N2HD + IIAJIB) + DXAG * HIJ(ICK);
+                                                    DENSTY(N1HD + IAI) = DENSTY(N1HD + IAI) + DXAG * GIJKL(JIBKIC);
+                                                    DENSTY(N1HD + IBJ) = DENSTY(N1HD + IBJ) + DXAG * GIJKL(IIAKIC);
+                                                    DENSTY(N1HD + ICK) = DENSTY(N1HD + ICK) + DXAG * GIJKL(IIAJIB);
+                                                    DENSTY(M1HD + ISQ1 + IAI) = DENSTY(M1HD + ISQ1 + IAI) + CPBG * GIJKL(JIBKIC);
+                                                    DENSTY(M1HD + ISQ1 + IBJ) = DENSTY(M1HD + ISQ1 + IBJ) + CPBG * GIJKL(IIAKIC);
+                                                    DENSTY(M1HD + ISQ1 + ICK) = DENSTY(M1HD + ISQ1 + ICK) + CPBG * GIJKL(IIAJIB);
+                                                    DENSTY(M1HD + JSQ1 + IAI) = DENSTY(M1HD + JSQ1 + IAI) + CPAG * GIJKL(JIBKIC);
+                                                    DENSTY(M1HD + JSQ1 + IBJ) = DENSTY(M1HD + JSQ1 + IBJ) + CPAG * GIJKL(IIAKIC);
+                                                    DENSTY(M1HD + JSQ1 + ICK) = DENSTY(M1HD + JSQ1 + ICK) + CPAG * GIJKL(IIAJIB);
+                                                } else {
+                                                    for (LW = 1; LW <= N; ++LW) {
+                                                        if (LW == KW || LW == JW || LW == IW) goto L145;
+                                                        L = NASTR(LW, ISTR);
+                                                        if (L > ID) {
+                                                            IDL = IAA(L) + ID;
+                                                        } else {
+                                                            IDL = IAA(ID) + L;
+                                                        }
+                                                        INDXW(4) = IDL;
+                                                        if (LCRANK == 4) {
+                                                            LX = LX + 1;
+                                                            DXAG = CPARITY * OVM(65 + MAP(2, LX)) * AG(NADD + MAP(3, LX));
+                                                            if (IAI > IBJ) {
+                                                                IIAJIB = IAA(IAI) + IBJ;
+                                                            } else {
+                                                                IIAJIB = IAA(IBJ) + IAI;
+                                                            }
+                                                            if (ICK > IDL) {
+                                                                KICLID = IAA(ICK) + IDL;
+                                                            } else {
+                                                                KICLID = IAA(IDL) + ICK;
+                                                            }
+                                                            if (IAI > ICK) {
+                                                                IIAKIC = IAA(IAI) + ICK;
+                                                            } else {
+                                                                IIAKIC = IAA(ICK) + IAI;
+                                                            }
+                                                            if (IBJ > IDL) {
+                                                                JIBLID = IAA(IBJ) + IDL;
+                                                            } else {
+                                                                JIBLID = IAA(IDL) + IBJ;
+                                                            }
+                                                            if (IAI > IDL) {
+                                                                IIALID = IAA(IAI) + IDL;
+                                                            } else {
+                                                                IIALID = IAA(IDL) + IAI;
+                                                            }
+                                                            if (IBJ > ICK) {
+                                                                JIBKIC = IAA(IBJ) + ICK;
+                                                            } else {
+                                                                JIBKIC = IAA(ICK) + IBJ;
+                                                            }
+                                                            DENSTY(N2HD + IIAJIB) = DENSTY(N2HD + IIAJIB) + DXAG * GIJKL(KICLID);
+                                                            DENSTY(N2HD + IIAKIC) = DENSTY(N2HD + IIAKIC) + DXAG * GIJKL(JIBLID);
+                                                            DENSTY(N2HD + IIALID) = DENSTY(N2HD + IIALID) + DXAG * GIJKL(JIBKIC);
+                                                            DENSTY(N2HD + JIBKIC) = DENSTY(N2HD + JIBKIC) + DXAG * GIJKL(IIALID);
+                                                            DENSTY(N2HD + JIBLID) = DENSTY(N2HD + JIBLID) + DXAG * GIJKL(IIAKIC);
+                                                            DENSTY(N2HD + KICLID) = DENSTY(N2HD + KICLID) + DXAG * GIJKL(IIAJIB);
+                                                        }
+                                                        L145:;
+                                                    }
+                                                }
+                                                L135:;
+                                            }
+                                            }
+                                        }
+                                        L125:;
+                                    }
+                                    }
+                                }
+                            }
+                            }
+                        }
+                    }
+                };
+                parallel_nodes.run("VBHESS spin", KTNODE.ptr(), NODES, LOOKTB.ptr(), NGRECD.ptr(), MAPINCORE == 1, main_work, run_nodes);
             }
         }
     }
     }
+    parallel_nodes.reduce(DENSTY.ptr(), SRVB.ptr(), HRVB.ptr(), nullptr, nullptr);
     goto L250;
     L150:;
     {

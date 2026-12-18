@@ -18,7 +18,8 @@ file(GLOB_RECURSE VB2000_SOURCES CONFIGURE_DEPENDS src/*.cpp)
 
 add_executable(vb2000 ${VB2000_SOURCES})
 find_package(ZLIB REQUIRED)
-target_link_libraries(vb2000 PRIVATE ZLIB::ZLIB)
+find_package(Threads REQUIRED)
+target_link_libraries(vb2000 PRIVATE ZLIB::ZLIB Threads::Threads)
 # A unity build lets the compiler inline the many tiny Fortran-style helper routines across files, as
 # the single-file Fortran build did.  Disable with -DVB2000_UNITY=OFF for faster incremental builds.
 option(VB2000_UNITY "Combine sources into unity-build batches" ON)
@@ -30,9 +31,21 @@ target_compile_options(vb2000 PRIVATE ${VB2000_FLAGS} -w)
 
 # ----------------------------------------------------------------------------- tests
 enable_testing()
+add_executable(node_plan_test tests/node_plan_test.cpp src/core/task_pool.cpp src/vb/node_plan.cpp)
+target_include_directories(node_plan_test PRIVATE src)
+target_compile_options(node_plan_test PRIVATE -UNDEBUG)
+target_link_libraries(node_plan_test PRIVATE Threads::Threads)
+add_test(NAME node_plan COMMAND node_plan_test)
 set(VB2000_ROOT "${CMAKE_SOURCE_DIR}/.." CACHE PATH "Directory containing BASET, MAP, VBOLIB and TESTINP")
 find_package(Python3 COMPONENTS Interpreter)
 if(Python3_FOUND)
+  add_test(NAME parallel_nodes
+           COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/parallel_nodes_test.py
+                   $<TARGET_FILE:vb2000> ${VB2000_ROOT}
+                   example01_h2ovb example02_h2ocas example05_c2h2sp example07_c2h210
+                   example18_h3bovb extra30_h2bovb extra36_h2triplt extra38_h3cas3
+                   extra41_h4casvb extra43_h5scvb)
+  set_tests_properties(parallel_nodes PROPERTIES TIMEOUT 1800)
   add_test(NAME gzip_map
            COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/gzip_map_test.py
                    $<TARGET_FILE:vb2000> ${VB2000_ROOT})

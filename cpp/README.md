@@ -42,6 +42,38 @@ Gzip errors are reported as failures. Disk-mode calculations can reread a compre
 considerably slower because it must be decompressed again. The standalone Fortran executable also supports
 gzip MAP files; see the [main README](../README.md).
 
+## Parallel algebrant calculations
+
+The VB matrix and the VB gradient/Hessian (`VBMATR`, `VBHESS`) evaluate a list of *nodes* for every
+structure: each node is either a Laplace expansion that builds the algebrants of one rank from the level
+below, or a terminal node that contracts a level into the density matrices. A node reads the level written
+by the latest earlier node of the rank it needs, so the list is a tree traversed depth first.
+
+The program cuts the list into about eight tasks per thread, chosen where little of the tree has to be
+recomputed (about 1 % at 18 electrons), and deals them out to the threads by estimated cost. Every thread
+has private level workspace and private accumulators, which are added up after the last list; the MAP, the
+overlaps and the integrals are shared and read-only. Lists that are estimated to take less than 100 ms, and
+MAP files that are read from disk, are calculated by the calling thread alone exactly as before.
+
+| Variable | Meaning (default) |
+|---|---|
+| `VB2000_THREADS` | threads; 1 = serial (the performance cores on macOS, else the hardware threads) |
+| `VB2000_NODE_TASKS_PER_THREAD` | tasks per thread a list is cut into (8) |
+| `VB2000_PARALLEL_MIN_COST_MS` | lists estimated below this serial time stay serial (100); 0 forces threads |
+| `VB2000_PARALLEL_MEMORY_MB` | memory the extra threads may use (what is left of 80 % of the physical memory) |
+| `VB2000_PARALLEL_DEBUG` | set it to print every parallel list with its load balance on stderr |
+
+Memory: each extra thread needs its own copy of the level workspace, 2 MB at 14 electrons, 45 MB at 18 and
+about 300 MB at 20, plus the density accumulators. The number of threads is reduced if that does not fit.
+
+Results: the sums are added in a different order than in the serial code, so energies agree to rounding
+(about 1e-12), and the signs or mixing of degenerate orbitals can differ. For a given number of threads the
+output is identical from run to run. `VB2000_THREADS=1` reproduces the serial program exactly.
+
+On an Apple M1 Max, `tests/electrons/testh18.inp` (without `PRINTALL`) takes 114 s serially and 43 s with
+8 threads. The large node lists themselves run 6-8 times faster; what remains serial is the assembly of
+the Hessian after the node lists.
+
 CMake options: `-DVB2000_UNITY=OFF` (default ON) builds file by file instead of in unity batches; the unity
 build lets the compiler inline the many tiny Fortran-style helper routines across files, as the single-file
 Fortran build did, and is about 15 % faster.  Run time is within about 5-10 % of the gfortran build.
