@@ -1,1 +1,0 @@
-/usr/bin/c++ -O2 -g CMakeFiles/vb2000.dir/Unity/unity_3_cxx.cxx.o CMakeFiles/vb2000.dir/Unity/unity_2_cxx.cxx.o CMakeFiles/vb2000.dir/Unity/unity_1_cxx.cxx.o CMakeFiles/vb2000.dir/Unity/unity_0_cxx.cxx.o -o vb2000
