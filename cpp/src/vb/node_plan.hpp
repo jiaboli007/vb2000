@@ -7,6 +7,7 @@
 // that lie before the range, so that the levels the range reads are in its private workspace.
 #pragma once
 
+#include <cstddef>
 #include <cstdint>
 #include <vector>
 
@@ -27,7 +28,7 @@ struct NodeTask {
 
 struct NodePlan {
     std::vector<NodeTask> tasks;                 // in node order
-    std::vector<std::vector<size_t>> slots;      // tasks of each slot, in the order the slot runs them
+    std::vector<std::vector<std::size_t>> slots; // tasks of each slot, in the order the slot runs them
     double serial_cost = 0.0;                    // all nodes once
     double planned_cost = 0.0;                   // all tasks including repeated prerequisites
     double busiest_slot_cost = 0.0;
@@ -35,7 +36,7 @@ struct NodePlan {
 
 // Deals items out to `slots` slots, the most expensive first, each to the slot with the least work so
 // far (ties: the lowest slot). The items of a slot are in ascending order. Depends only on its arguments.
-std::vector<std::vector<size_t>> dealByCost(const std::vector<double>& cost, unsigned slots);
+std::vector<std::vector<std::size_t>> dealByCost(const std::vector<double>& cost, unsigned slots);
 
 // Cuts the list into about `tasks_wanted` tasks and deals them out to `slots` slots (largest task
 // first, to the least loaded slot). The result depends only on the arguments, so a slot always
