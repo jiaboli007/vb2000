@@ -40,6 +40,21 @@ std::vector<int64_t> prerequisitesOf(const std::vector<int64_t>& producer, int64
 
 }  // namespace
 
+std::vector<std::vector<size_t>> dealByCost(const std::vector<double>& cost, unsigned slots) {
+    std::vector<size_t> by_cost(cost.size());
+    std::iota(by_cost.begin(), by_cost.end(), size_t(0));
+    std::stable_sort(by_cost.begin(), by_cost.end(), [&](size_t a, size_t b) { return cost[a] > cost[b]; });
+    std::vector<std::vector<size_t>> result(slots < 1 ? 1 : slots);
+    std::vector<double> load(result.size(), 0.0);
+    for (size_t item : by_cost) {
+        const size_t slot = std::min_element(load.begin(), load.end()) - load.begin();
+        result[slot].push_back(item);
+        load[slot] += cost[item];
+    }
+    for (auto& items : result) std::sort(items.begin(), items.end());
+    return result;
+}
+
 NodePlan planNodeTasks(const std::vector<PlanNode>& nodes, unsigned tasks_wanted, unsigned slots) {
     NodePlan plan;
     const int64_t n = static_cast<int64_t>(nodes.size());
@@ -83,21 +98,14 @@ NodePlan planNodeTasks(const std::vector<PlanNode>& nodes, unsigned tasks_wanted
         plan.planned_cost += task.cost;
         plan.tasks.push_back(std::move(task));
     }
-    // Deal the tasks out, largest first, each to the slot with the least work so far.
-    std::vector<size_t> by_cost(plan.tasks.size());
-    std::iota(by_cost.begin(), by_cost.end(), size_t(0));
-    std::stable_sort(by_cost.begin(), by_cost.end(), [&](size_t a, size_t b) {
-        return plan.tasks[a].cost > plan.tasks[b].cost;
-    });
-    plan.slots.assign(slots, {});
-    std::vector<double> load(slots, 0.0);
-    for (size_t task : by_cost) {
-        const size_t slot = std::min_element(load.begin(), load.end()) - load.begin();
-        plan.slots[slot].push_back(task);
-        load[slot] += plan.tasks[task].cost;
+    std::vector<double> task_cost;
+    for (const NodeTask& task : plan.tasks) task_cost.push_back(task.cost);
+    plan.slots = dealByCost(task_cost, slots);
+    for (const auto& tasks : plan.slots) {
+        double load = 0.0;
+        for (size_t task : tasks) load += plan.tasks[task].cost;
+        plan.busiest_slot_cost = std::max(plan.busiest_slot_cost, load);
     }
-    for (auto& tasks : plan.slots) std::sort(tasks.begin(), tasks.end());
-    plan.busiest_slot_cost = *std::max_element(load.begin(), load.end());
     return plan;
 }
 

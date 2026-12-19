@@ -33,6 +33,10 @@ struct NodePlan {
     double busiest_slot_cost = 0.0;
 };
 
+// Deals items out to `slots` slots, the most expensive first, each to the slot with the least work so
+// far (ties: the lowest slot). The items of a slot are in ascending order. Depends only on its arguments.
+std::vector<std::vector<size_t>> dealByCost(const std::vector<double>& cost, unsigned slots);
+
 // Cuts the list into about `tasks_wanted` tasks and deals them out to `slots` slots (largest task
 // first, to the least loaded slot). The result depends only on the arguments, so a slot always
 // receives the same tasks and a run is reproducible. Empty plan (no tasks) if the list is not a

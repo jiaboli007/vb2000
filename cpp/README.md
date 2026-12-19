@@ -70,9 +70,18 @@ Results: the sums are added in a different order than in the serial code, so ene
 (about 1e-12), and the signs or mixing of degenerate orbitals can differ. For a given number of threads the
 output is identical from run to run. `VB2000_THREADS=1` reproduces the serial program exactly.
 
-On an Apple M1 Max, `tests/electrons/testh18.inp` (without `PRINTALL`) takes 114 s serially and 43 s with
-8 threads. The large node lists themselves run 6-8 times faster; what remains serial is the assembly of
-the Hessian after the node lists.
+The three-index block of the Hessian assembly in `VBHESS` (`IDERANK=2`) is the other large serial cost. It
+only adds into the Hessian, so its rows are dealt to the threads by estimated cost; each extra thread adds
+into a private copy of the Hessian and the copies are added up afterwards.
+
+On an Apple M1 Max, `tests/electrons/testh18.inp` (without `PRINTALL`) takes 114 s serially:
+
+| threads | 1 | 2 | 4 | 6 | 8 | 10 |
+|---|---|---|---|---|---|---|
+| seconds | 114 | 62 | 36 | 27 | 25 | 25 |
+
+The machine has 8 performance cores; the converged energies are identical to all printed digits.
+What remains serial is mostly the setup of the node lists and the rest of the program.
 
 CMake options: `-DVB2000_UNITY=OFF` (default ON) builds file by file instead of in unity batches; the unity
 build lets the compiler inline the many tiny Fortran-style helper routines across files, as the single-file

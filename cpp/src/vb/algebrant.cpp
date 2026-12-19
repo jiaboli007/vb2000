@@ -68,6 +68,19 @@ private:
 // threads are added to the real ones after the last node list. A list that is too small to pay for
 // the threads, or a MAP that is read from disk, is evaluated by the calling thread alone.
 
+// Extra threads the memory allows if each needs `bytes_per_thread` for a private workspace.
+unsigned extraThreadsFor(double bytes_per_thread) {
+    const ParallelSettings& settings = parallelSettings();
+    double budget = static_cast<double>(settings.memory_mb) * 1048576.0;
+    if (settings.memory_mb == 0) {
+        const double physical = static_cast<double>(physicalMemoryBytes());
+        const double map_bytes = 12.0 * static_cast<double>(vb2000::mapStore().capacity());
+        budget = physical > 0.0 ? std::max(0.0, 0.8 * physical - map_bytes - bytes_per_thread)
+                                : bytes_per_thread * settings.threads;
+    }
+    return static_cast<unsigned>(std::min<double>(settings.threads - 1, budget / std::max(1.0, bytes_per_thread)));
+}
+
 constexpr double kLaplaceNsPerRecord = 0.7;
 constexpr double kTerminalNsPerRecord = 40.0;
 
@@ -230,15 +243,7 @@ private:
         const double per_thread = 8.0 * (static_cast<double>(footprint) + static_cast<double>(sizes_.densty) +
                                          2.0 * static_cast<double>(sizes_.srvb) + static_cast<double>(sizes_.dm1) +
                                          static_cast<double>(sizes_.dm2));
-        double budget = static_cast<double>(settings.memory_mb) * 1048576.0;
-        if (settings.memory_mb == 0) {
-            const double physical = static_cast<double>(physicalMemoryBytes());
-            const double map_bytes = 12.0 * static_cast<double>(vb2000::mapStore().capacity());
-            budget = physical > 0.0 ? std::max(0.0, 0.8 * physical - map_bytes - per_thread)
-                                    : per_thread * settings.threads;
-        }
-        const unsigned extra = static_cast<unsigned>(std::min<double>(settings.threads - 1, budget / per_thread));
-        participants = 1 + extra;
+        participants = 1 + extraThreadsFor(per_thread);
         if (participants < 2) return false;
 
         plan = planNodeTasks(list, participants * settings.tasks_per_thread, participants);
@@ -249,6 +254,89 @@ private:
     i64 max_terminal_rank_;
     WorkSizes sizes_;
     std::vector<std::unique_ptr<WorkerWorkspace>> workspaces_;
+};
+
+// Rows of a loop whose iterations only add into one shared array (the Hessian). Each extra thread adds
+// into a private zeroed copy of the array; the copies are added to the real array in slot order.
+// Rows are dealt to the slots by estimated cost, so the result is reproducible.
+constexpr double kHessianInnerNs = 13.0;   // one innermost iteration of the three-index Hessian block
+
+class ParallelRows {
+public:
+    ParallelRows() : workspaces_(parallelSettings().threads) {}
+    void setSize(size_t accumulator_size) { size_ = accumulator_size; }
+
+    // Rows 1..rows. cost_of_row(row): estimated nanoseconds. run_rows(first, last, accumulator) must
+    // add the contributions of the rows first..last to the 1-based accumulator.
+    template <class CostOfRow, class RunRows>
+    void run(const char* label, i64 rows, CostOfRow cost_of_row, double* main_accumulator, RunRows& run_rows) {
+        std::vector<std::vector<size_t>> dealt;
+        if (!prepare(rows, cost_of_row, dealt)) {
+            run_rows(i64(1), rows, main_accumulator);
+            return;
+        }
+        const unsigned participants = static_cast<unsigned>(dealt.size());
+        const bool debug = parallelSettings().debug;
+        const auto start = std::chrono::steady_clock::now();
+        std::vector<double> busy(debug ? participants : 0, 0.0);
+        try {
+            parallelPool().run(static_cast<int64_t>(participants), participants, [&](int64_t slot, unsigned) {
+                const auto slot_start = std::chrono::steady_clock::now();
+                double* accumulator = slot == 0 ? main_accumulator : workspace(static_cast<unsigned>(slot)).data();
+                for (size_t row : dealt[static_cast<size_t>(slot)]) run_rows(i64(row + 1), i64(row + 1), accumulator);
+                if (debug)
+                    busy[static_cast<size_t>(slot)] =
+                        std::chrono::duration<double>(std::chrono::steady_clock::now() - slot_start).count();
+            });
+        } catch (const std::bad_alloc&) {
+            ABORT0(lit("ALGWORK03 "));
+        }
+        if (debug) {
+            const double wall = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+            double sum = 0.0, longest = 0.0;
+            for (double b : busy) { sum += b; longest = std::max(longest, b); }
+            std::fprintf(stderr, "parallel rows (%s): %lld rows on %u slots, wall %.3f s, slot busy max %.3f mean %.3f (balance %.0f%%)\n",
+                         label, static_cast<long long>(rows), participants, wall, longest, sum / participants,
+                         100.0 * sum / participants / longest);
+        }
+    }
+
+    // Adds the private copies to the real array.
+    void reduce(double* target) {
+        for (auto& workspace : workspaces_) {
+            if (!workspace) continue;
+            for (size_t i = 0; i < workspace->size(); ++i) target[i] += (*workspace)[i];
+            workspace.reset();
+        }
+    }
+
+private:
+    std::vector<double>& workspace(unsigned slot) {
+        auto& entry = workspaces_[slot];
+        if (!entry) entry.reset(new std::vector<double>(size_, 0.0));
+        return *entry;
+    }
+
+    template <class CostOfRow>
+    bool prepare(i64 rows, CostOfRow cost_of_row, std::vector<std::vector<size_t>>& dealt) {
+        const ParallelSettings& settings = parallelSettings();
+        if (settings.threads < 2 || rows < 2) return false;
+        std::vector<double> cost(static_cast<size_t>(rows));
+        double total = 0.0;
+        for (i64 row = 1; row <= rows; ++row) {
+            cost[static_cast<size_t>(row - 1)] = cost_of_row(row);
+            total += cost[static_cast<size_t>(row - 1)];
+        }
+        if (total < settings.min_cost_ms * 1e6) return false;
+        const unsigned participants =
+            std::min<unsigned>(1 + extraThreadsFor(8.0 * static_cast<double>(size_)), static_cast<unsigned>(rows));
+        if (participants < 2) return false;
+        dealt = vb2000::dealByCost(cost, participants);
+        return true;
+    }
+
+    size_t size_ = 0;
+    std::vector<std::unique_ptr<std::vector<double>>> workspaces_;
 };
 
 }  // namespace
@@ -1169,6 +1257,7 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
     FArr<double, 2> SS(SS_p, N, NORB);
     AlgebrantScratch AG(MSIZE);
     ParallelNodes parallel_nodes(MSIZE, 4);
+    ParallelRows parallel_rows;
     NodeWork main_work;
     main_work.AG = &AG;
     main_work.NAG1 = NAG1.ptr();
@@ -1484,6 +1573,7 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
         DENSTY(I_) = 0.0e0;
     }
     parallel_nodes.setSizes({static_cast<size_t>(MLAST), static_cast<size_t>(NSTR * (NSTR + 1) / 2), 0, 0});
+    parallel_rows.setSize(static_cast<size_t>(NVAR * (NVAR + 1) / 2));
     if (MVBM > 0) goto L150;
     { const i64 hi211_ = NSTR;
       for (ISTR = 1; ISTR <= hi211_; ++ISTR) {
@@ -2445,370 +2535,479 @@ void VBHESS(i64& __restrict__ N, i64& __restrict__ NSPIN, i64& __restrict__ NSTR
     }
     if (N < 3) goto L333;
     N3SDIJK = N3SD;
-    for (I_ = 1; I_ <= NORB2; ++I_) {
-        IA = IJMAP(1, I_);
-        IB = IJMAP(2, I_);
-        for (J = 1; J <= I_; ++J) {
-            JC = IJMAP(1, J);
-            JD = IJMAP(2, J);
-            for (K = 1; K <= J; ++K) {
-                KE = IJMAP(1, K);
-                KF = IJMAP(2, K);
-                N3SDIJK = N3SDIJK + 1;
-                for (L = 1; L <= NORB - 1; ++L) {
-                    LIA = NOTAB(L, IA);
-                    LIB = NOTAB(L, IB);
-                    LJC = NOTAB(L, JC);
-                    LJD = NOTAB(L, JD);
-                    LKE = NOTAB(L, KE);
-                    LKF = NOTAB(L, KF);
-                    L2A = NBTAB(LIA, IA);
-                    L2B = NBTAB(LIB, IB);
-                    L2C = NBTAB(LJC, JC);
-                    L2D = NBTAB(LJD, JD);
-                    L2E = NBTAB(LKE, KE);
-                    L2F = NBTAB(LKF, KF);
-                    if (IA > LIB) {
-                        IAL = IAA(IA) + LIB;
-                    } else {
-                        IAL = IAA(LIB) + IA;
-                    }
-                    if (IB > LIA) {
-                        IBL = IAA(IB) + LIA;
-                    } else {
-                        IBL = IAA(LIA) + IB;
-                    }
-                    if (JC > LJD) {
-                        JCL = IAA(JC) + LJD;
-                    } else {
-                        JCL = IAA(LJD) + JC;
-                    }
-                    if (JD > LJC) {
-                        JDL = IAA(JD) + LJC;
-                    } else {
-                        JDL = IAA(LJC) + JD;
-                    }
-                    if (KE > LKF) {
-                        KEL = IAA(KE) + LKF;
-                    } else {
-                        KEL = IAA(LKF) + KE;
-                    }
-                    if (KF > LKE) {
-                        KFL = IAA(KF) + LKE;
-                    } else {
-                        KFL = IAA(LKE) + KF;
-                    }
-                    if (IBL > J) {
-                        LBCD = IAA(IBL) + J;
-                    } else {
-                        LBCD = IAA(J) + IBL;
-                    }
-                    if (IAL > J) {
-                        LACD = IAA(IAL) + J;
-                    } else {
-                        LACD = IAA(J) + IAL;
-                    }
-                    if (I_ > JDL) {
-                        LABD = IAA(I_) + JDL;
-                    } else {
-                        LABD = IAA(JDL) + I_;
-                    }
-                    if (I_ > JCL) {
-                        LABC = IAA(I_) + JCL;
-                    } else {
-                        LABC = IAA(JCL) + I_;
-                    }
-                    if (IBL > K) {
-                        LBEF = IAA(IBL) + K;
-                    } else {
-                        LBEF = IAA(K) + IBL;
-                    }
-                    if (IAL > K) {
-                        LAEF = IAA(IAL) + K;
-                    } else {
-                        LAEF = IAA(K) + IAL;
-                    }
-                    if (I_ > KFL) {
-                        LABF = IAA(I_) + KFL;
-                    } else {
-                        LABF = IAA(KFL) + I_;
-                    }
-                    if (I_ > KEL) {
-                        LABE = IAA(I_) + KEL;
-                    } else {
-                        LABE = IAA(KEL) + I_;
-                    }
-                    if (JDL > K) {
-                        LDEF = IAA(JDL) + K;
-                    } else {
-                        LDEF = IAA(K) + JDL;
-                    }
-                    if (JCL > K) {
-                        LCEF = IAA(JCL) + K;
-                    } else {
-                        LCEF = IAA(K) + JCL;
-                    }
-                    if (J > KFL) {
-                        LCDF = IAA(J) + KFL;
-                    } else {
-                        LCDF = IAA(KFL) + J;
-                    }
-                    if (J > KEL) {
-                        LCDE = IAA(J) + KEL;
-                    } else {
-                        LCDE = IAA(KEL) + J;
-                    }
-                    GLBCD = GIJKL(LBCD) * DENSTY(N3SDIJK);
-                    GLACD = GIJKL(LACD) * DENSTY(N3SDIJK);
-                    GLABD = GIJKL(LABD) * DENSTY(N3SDIJK);
-                    GLABC = GIJKL(LABC) * DENSTY(N3SDIJK);
-                    GLBEF = GIJKL(LBEF) * DENSTY(N3SDIJK);
-                    GLAEF = GIJKL(LAEF) * DENSTY(N3SDIJK);
-                    GLABF = GIJKL(LABF) * DENSTY(N3SDIJK);
-                    GLABE = GIJKL(LABE) * DENSTY(N3SDIJK);
-                    GLDEF = GIJKL(LDEF) * DENSTY(N3SDIJK);
-                    GLCEF = GIJKL(LCEF) * DENSTY(N3SDIJK);
-                    GLCDE = GIJKL(LCDE) * DENSTY(N3SDIJK);
-                    GLCDF = GIJKL(LCDF) * DENSTY(N3SDIJK);
-                    for (M = 1; M <= NORB - 1; ++M) {
-                        MIA = NOTAB(M, IA);
-                        MIB = NOTAB(M, IB);
-                        MJC = NOTAB(M, JC);
-                        MJD = NOTAB(M, JD);
-                        MKE = NOTAB(M, KE);
-                        MKF = NOTAB(M, KF);
-                        M2A = NBTAB(MIA, IA);
-                        M2B = NBTAB(MIB, IB);
-                        M2C = NBTAB(MJC, JC);
-                        M2D = NBTAB(MJD, JD);
-                        M2E = NBTAB(MKE, KE);
-                        M2F = NBTAB(MKF, KF);
-                        if (IA > MIB) {
-                            IAM = IAA(IA) + MIB;
-                        } else {
-                            IAM = IAA(MIB) + IA;
-                        }
-                        if (IB > MIA) {
-                            IBM = IAA(IB) + MIA;
-                        } else {
-                            IBM = IAA(MIA) + IB;
-                        }
-                        if (JC > MJD) {
-                            JCM = IAA(JC) + MJD;
-                        } else {
-                            JCM = IAA(MJD) + JC;
-                        }
-                        if (JD > MJC) {
-                            JDM = IAA(JD) + MJC;
-                        } else {
-                            JDM = IAA(MJC) + JD;
-                        }
-                        if (KE > MKF) {
-                            KEM = IAA(KE) + MKF;
-                        } else {
-                            KEM = IAA(MKF) + KE;
-                        }
-                        if (KF > MKE) {
-                            KFM = IAA(KF) + MKE;
-                        } else {
-                            KFM = IAA(MKE) + KF;
-                        }
-                        if (L2A > 0 && M2E > 0) {
-                            if (L2A > M2E) {
-                                L2AM2E = IAA(L2A) + M2E;
+    {
+        auto run_rows = [&](i64 row_first, i64 row_last, double* hess_accumulator) {
+            // Private copies of everything the loop body assigns.
+            double GLABC{};
+            double GLABD{};
+            double GLABE{};
+            double GLABF{};
+            double GLACD{};
+            double GLAEF{};
+            double GLBCD{};
+            double GLBEF{};
+            double GLCDE{};
+            double GLCDF{};
+            double GLCEF{};
+            double GLDEF{};
+            i64 IA{};
+            i64 IAL{};
+            i64 IAM{};
+            i64 IB{};
+            i64 IBL{};
+            i64 IBM{};
+            i64 I_{};
+            i64 J{};
+            i64 JC{};
+            i64 JCL{};
+            i64 JCM{};
+            i64 JD{};
+            i64 JDL{};
+            i64 JDM{};
+            i64 K{};
+            i64 KE{};
+            i64 KEL{};
+            i64 KEM{};
+            i64 KF{};
+            i64 KFL{};
+            i64 KFM{};
+            i64 L{};
+            i64 L2A{};
+            i64 L2AM2C{};
+            i64 L2AM2D{};
+            i64 L2AM2E{};
+            i64 L2AM2F{};
+            i64 L2B{};
+            i64 L2BM2C{};
+            i64 L2BM2D{};
+            i64 L2BM2E{};
+            i64 L2BM2F{};
+            i64 L2C{};
+            i64 L2CM2A{};
+            i64 L2CM2B{};
+            i64 L2CM2E{};
+            i64 L2CM2F{};
+            i64 L2D{};
+            i64 L2DM2A{};
+            i64 L2DM2B{};
+            i64 L2DM2E{};
+            i64 L2DM2F{};
+            i64 L2E{};
+            i64 L2EM2A{};
+            i64 L2EM2B{};
+            i64 L2EM2C{};
+            i64 L2EM2D{};
+            i64 L2F{};
+            i64 L2FM2A{};
+            i64 L2FM2B{};
+            i64 L2FM2C{};
+            i64 L2FM2D{};
+            i64 LABC{};
+            i64 LABD{};
+            i64 LABE{};
+            i64 LABF{};
+            i64 LACD{};
+            i64 LAEF{};
+            i64 LBCD{};
+            i64 LBEF{};
+            i64 LCDE{};
+            i64 LCDF{};
+            i64 LCEF{};
+            i64 LDEF{};
+            i64 LIA{};
+            i64 LIB{};
+            i64 LJC{};
+            i64 LJD{};
+            i64 LKE{};
+            i64 LKF{};
+            i64 M{};
+            i64 M2A{};
+            i64 M2B{};
+            i64 M2C{};
+            i64 M2D{};
+            i64 M2E{};
+            i64 M2F{};
+            i64 MIA{};
+            i64 MIB{};
+            i64 MJC{};
+            i64 MJD{};
+            i64 MKE{};
+            i64 MKF{};
+            i64 N3SDIJK{};
+            FArr<double, 1> HESS(hess_accumulator, Dim(1, 0));
+            // The running index of the three-index density at the start of row row_first.
+            N3SDIJK = N3SD + (row_first - 1) * row_first * (row_first + 1) / 6;
+            for (I_ = row_first; I_ <= row_last; ++I_) {
+                IA = IJMAP(1, I_);
+                IB = IJMAP(2, I_);
+                for (J = 1; J <= I_; ++J) {
+                    JC = IJMAP(1, J);
+                    JD = IJMAP(2, J);
+                    for (K = 1; K <= J; ++K) {
+                        KE = IJMAP(1, K);
+                        KF = IJMAP(2, K);
+                        N3SDIJK = N3SDIJK + 1;
+                        for (L = 1; L <= NORB - 1; ++L) {
+                            LIA = NOTAB(L, IA);
+                            LIB = NOTAB(L, IB);
+                            LJC = NOTAB(L, JC);
+                            LJD = NOTAB(L, JD);
+                            LKE = NOTAB(L, KE);
+                            LKF = NOTAB(L, KF);
+                            L2A = NBTAB(LIA, IA);
+                            L2B = NBTAB(LIB, IB);
+                            L2C = NBTAB(LJC, JC);
+                            L2D = NBTAB(LJD, JD);
+                            L2E = NBTAB(LKE, KE);
+                            L2F = NBTAB(LKF, KF);
+                            if (IA > LIB) {
+                                IAL = IAA(IA) + LIB;
                             } else {
-                                L2AM2E = IAA(M2E) + L2A;
+                                IAL = IAA(LIB) + IA;
                             }
-                            HESS(L2AM2E) = HESS(L2AM2E) + GLBCD * SIJ(KFM);
-                        }
-                        if (L2A > 0 && M2F > 0) {
-                            if (L2A > M2F) {
-                                L2AM2F = IAA(L2A) + M2F;
+                            if (IB > LIA) {
+                                IBL = IAA(IB) + LIA;
                             } else {
-                                L2AM2F = IAA(M2F) + L2A;
+                                IBL = IAA(LIA) + IB;
                             }
-                            HESS(L2AM2F) = HESS(L2AM2F) + GLBCD * SIJ(KEM);
-                        }
-                        if (L2B > 0 && M2E > 0) {
-                            if (L2B > M2E) {
-                                L2BM2E = IAA(L2B) + M2E;
+                            if (JC > LJD) {
+                                JCL = IAA(JC) + LJD;
                             } else {
-                                L2BM2E = IAA(M2E) + L2B;
+                                JCL = IAA(LJD) + JC;
                             }
-                            HESS(L2BM2E) = HESS(L2BM2E) + GLACD * SIJ(KFM);
-                        }
-                        if (L2B > 0 && M2F > 0) {
-                            if (L2B > M2F) {
-                                L2BM2F = IAA(L2B) + M2F;
+                            if (JD > LJC) {
+                                JDL = IAA(JD) + LJC;
                             } else {
-                                L2BM2F = IAA(M2F) + L2B;
+                                JDL = IAA(LJC) + JD;
                             }
-                            HESS(L2BM2F) = HESS(L2BM2F) + GLACD * SIJ(KEM);
-                        }
-                        if (L2C > 0 && M2E > 0) {
-                            if (L2C > M2E) {
-                                L2CM2E = IAA(L2C) + M2E;
+                            if (KE > LKF) {
+                                KEL = IAA(KE) + LKF;
                             } else {
-                                L2CM2E = IAA(M2E) + L2C;
+                                KEL = IAA(LKF) + KE;
                             }
-                            HESS(L2CM2E) = HESS(L2CM2E) + GLABD * SIJ(KFM);
-                        }
-                        if (L2C > 0 && M2F > 0) {
-                            if (L2C > M2F) {
-                                L2CM2F = IAA(L2C) + M2F;
+                            if (KF > LKE) {
+                                KFL = IAA(KF) + LKE;
                             } else {
-                                L2CM2F = IAA(M2F) + L2C;
+                                KFL = IAA(LKE) + KF;
                             }
-                            HESS(L2CM2F) = HESS(L2CM2F) + GLABD * SIJ(KEM);
-                        }
-                        if (L2D > 0 && M2E > 0) {
-                            if (L2D > M2E) {
-                                L2DM2E = IAA(L2D) + M2E;
+                            if (IBL > J) {
+                                LBCD = IAA(IBL) + J;
                             } else {
-                                L2DM2E = IAA(M2E) + L2D;
+                                LBCD = IAA(J) + IBL;
                             }
-                            HESS(L2DM2E) = HESS(L2DM2E) + GLABC * SIJ(KFM);
-                        }
-                        if (L2D > 0 && M2F > 0) {
-                            if (L2D > M2F) {
-                                L2DM2F = IAA(L2D) + M2F;
+                            if (IAL > J) {
+                                LACD = IAA(IAL) + J;
                             } else {
-                                L2DM2F = IAA(M2F) + L2D;
+                                LACD = IAA(J) + IAL;
                             }
-                            HESS(L2DM2F) = HESS(L2DM2F) + GLABC * SIJ(KEM);
-                        }
-                        if (L2A > 0 && M2C > 0) {
-                            if (L2A > M2C) {
-                                L2AM2C = IAA(L2A) + M2C;
+                            if (I_ > JDL) {
+                                LABD = IAA(I_) + JDL;
                             } else {
-                                L2AM2C = IAA(M2C) + L2A;
+                                LABD = IAA(JDL) + I_;
                             }
-                            HESS(L2AM2C) = HESS(L2AM2C) + GLBEF * SIJ(JDM);
-                        }
-                        if (L2A > 0 && M2D > 0) {
-                            if (L2A > M2D) {
-                                L2AM2D = IAA(L2A) + M2D;
+                            if (I_ > JCL) {
+                                LABC = IAA(I_) + JCL;
                             } else {
-                                L2AM2D = IAA(M2D) + L2A;
+                                LABC = IAA(JCL) + I_;
                             }
-                            HESS(L2AM2D) = HESS(L2AM2D) + GLBEF * SIJ(JCM);
-                        }
-                        if (L2B > 0 && M2C > 0) {
-                            if (L2B > M2C) {
-                                L2BM2C = IAA(L2B) + M2C;
+                            if (IBL > K) {
+                                LBEF = IAA(IBL) + K;
                             } else {
-                                L2BM2C = IAA(M2C) + L2B;
+                                LBEF = IAA(K) + IBL;
                             }
-                            HESS(L2BM2C) = HESS(L2BM2C) + GLAEF * SIJ(JDM);
-                        }
-                        if (L2B > 0 && M2D > 0) {
-                            if (L2B > M2D) {
-                                L2BM2D = IAA(L2B) + M2D;
+                            if (IAL > K) {
+                                LAEF = IAA(IAL) + K;
                             } else {
-                                L2BM2D = IAA(M2D) + L2B;
+                                LAEF = IAA(K) + IAL;
                             }
-                            HESS(L2BM2D) = HESS(L2BM2D) + GLAEF * SIJ(JCM);
-                        }
-                        if (L2E > 0 && M2C > 0) {
-                            if (L2E > M2C) {
-                                L2EM2C = IAA(L2E) + M2C;
+                            if (I_ > KFL) {
+                                LABF = IAA(I_) + KFL;
                             } else {
-                                L2EM2C = IAA(M2C) + L2E;
+                                LABF = IAA(KFL) + I_;
                             }
-                            HESS(L2EM2C) = HESS(L2EM2C) + GLABF * SIJ(JDM);
-                        }
-                        if (L2E > 0 && M2D > 0) {
-                            if (L2E > M2D) {
-                                L2EM2D = IAA(L2E) + M2D;
+                            if (I_ > KEL) {
+                                LABE = IAA(I_) + KEL;
                             } else {
-                                L2EM2D = IAA(M2D) + L2E;
+                                LABE = IAA(KEL) + I_;
                             }
-                            HESS(L2EM2D) = HESS(L2EM2D) + GLABF * SIJ(JCM);
-                        }
-                        if (L2F > 0 && M2C > 0) {
-                            if (L2F > M2C) {
-                                L2FM2C = IAA(L2F) + M2C;
+                            if (JDL > K) {
+                                LDEF = IAA(JDL) + K;
                             } else {
-                                L2FM2C = IAA(M2C) + L2F;
+                                LDEF = IAA(K) + JDL;
                             }
-                            HESS(L2FM2C) = HESS(L2FM2C) + GLABE * SIJ(JDM);
-                        }
-                        if (L2F > 0 && M2D > 0) {
-                            if (L2F > M2D) {
-                                L2FM2D = IAA(L2F) + M2D;
+                            if (JCL > K) {
+                                LCEF = IAA(JCL) + K;
                             } else {
-                                L2FM2D = IAA(M2D) + L2F;
+                                LCEF = IAA(K) + JCL;
                             }
-                            HESS(L2FM2D) = HESS(L2FM2D) + GLABE * SIJ(JCM);
-                        }
-                        if (L2C > 0 && M2A > 0) {
-                            if (L2C > M2A) {
-                                L2CM2A = IAA(L2C) + M2A;
+                            if (J > KFL) {
+                                LCDF = IAA(J) + KFL;
                             } else {
-                                L2CM2A = IAA(M2A) + L2C;
+                                LCDF = IAA(KFL) + J;
                             }
-                            HESS(L2CM2A) = HESS(L2CM2A) + GLDEF * SIJ(IBM);
-                        }
-                        if (L2C > 0 && M2B > 0) {
-                            if (L2C > M2B) {
-                                L2CM2B = IAA(L2C) + M2B;
+                            if (J > KEL) {
+                                LCDE = IAA(J) + KEL;
                             } else {
-                                L2CM2B = IAA(M2B) + L2C;
+                                LCDE = IAA(KEL) + J;
                             }
-                            HESS(L2CM2B) = HESS(L2CM2B) + GLDEF * SIJ(IAM);
-                        }
-                        if (L2D > 0 && M2A > 0) {
-                            if (L2D > M2A) {
-                                L2DM2A = IAA(L2D) + M2A;
-                            } else {
-                                L2DM2A = IAA(M2A) + L2D;
+                            GLBCD = GIJKL(LBCD) * DENSTY(N3SDIJK);
+                            GLACD = GIJKL(LACD) * DENSTY(N3SDIJK);
+                            GLABD = GIJKL(LABD) * DENSTY(N3SDIJK);
+                            GLABC = GIJKL(LABC) * DENSTY(N3SDIJK);
+                            GLBEF = GIJKL(LBEF) * DENSTY(N3SDIJK);
+                            GLAEF = GIJKL(LAEF) * DENSTY(N3SDIJK);
+                            GLABF = GIJKL(LABF) * DENSTY(N3SDIJK);
+                            GLABE = GIJKL(LABE) * DENSTY(N3SDIJK);
+                            GLDEF = GIJKL(LDEF) * DENSTY(N3SDIJK);
+                            GLCEF = GIJKL(LCEF) * DENSTY(N3SDIJK);
+                            GLCDE = GIJKL(LCDE) * DENSTY(N3SDIJK);
+                            GLCDF = GIJKL(LCDF) * DENSTY(N3SDIJK);
+                            for (M = 1; M <= NORB - 1; ++M) {
+                                MIA = NOTAB(M, IA);
+                                MIB = NOTAB(M, IB);
+                                MJC = NOTAB(M, JC);
+                                MJD = NOTAB(M, JD);
+                                MKE = NOTAB(M, KE);
+                                MKF = NOTAB(M, KF);
+                                M2A = NBTAB(MIA, IA);
+                                M2B = NBTAB(MIB, IB);
+                                M2C = NBTAB(MJC, JC);
+                                M2D = NBTAB(MJD, JD);
+                                M2E = NBTAB(MKE, KE);
+                                M2F = NBTAB(MKF, KF);
+                                if (IA > MIB) {
+                                    IAM = IAA(IA) + MIB;
+                                } else {
+                                    IAM = IAA(MIB) + IA;
+                                }
+                                if (IB > MIA) {
+                                    IBM = IAA(IB) + MIA;
+                                } else {
+                                    IBM = IAA(MIA) + IB;
+                                }
+                                if (JC > MJD) {
+                                    JCM = IAA(JC) + MJD;
+                                } else {
+                                    JCM = IAA(MJD) + JC;
+                                }
+                                if (JD > MJC) {
+                                    JDM = IAA(JD) + MJC;
+                                } else {
+                                    JDM = IAA(MJC) + JD;
+                                }
+                                if (KE > MKF) {
+                                    KEM = IAA(KE) + MKF;
+                                } else {
+                                    KEM = IAA(MKF) + KE;
+                                }
+                                if (KF > MKE) {
+                                    KFM = IAA(KF) + MKE;
+                                } else {
+                                    KFM = IAA(MKE) + KF;
+                                }
+                                if (L2A > 0 && M2E > 0) {
+                                    if (L2A > M2E) {
+                                        L2AM2E = IAA(L2A) + M2E;
+                                    } else {
+                                        L2AM2E = IAA(M2E) + L2A;
+                                    }
+                                    HESS(L2AM2E) = HESS(L2AM2E) + GLBCD * SIJ(KFM);
+                                }
+                                if (L2A > 0 && M2F > 0) {
+                                    if (L2A > M2F) {
+                                        L2AM2F = IAA(L2A) + M2F;
+                                    } else {
+                                        L2AM2F = IAA(M2F) + L2A;
+                                    }
+                                    HESS(L2AM2F) = HESS(L2AM2F) + GLBCD * SIJ(KEM);
+                                }
+                                if (L2B > 0 && M2E > 0) {
+                                    if (L2B > M2E) {
+                                        L2BM2E = IAA(L2B) + M2E;
+                                    } else {
+                                        L2BM2E = IAA(M2E) + L2B;
+                                    }
+                                    HESS(L2BM2E) = HESS(L2BM2E) + GLACD * SIJ(KFM);
+                                }
+                                if (L2B > 0 && M2F > 0) {
+                                    if (L2B > M2F) {
+                                        L2BM2F = IAA(L2B) + M2F;
+                                    } else {
+                                        L2BM2F = IAA(M2F) + L2B;
+                                    }
+                                    HESS(L2BM2F) = HESS(L2BM2F) + GLACD * SIJ(KEM);
+                                }
+                                if (L2C > 0 && M2E > 0) {
+                                    if (L2C > M2E) {
+                                        L2CM2E = IAA(L2C) + M2E;
+                                    } else {
+                                        L2CM2E = IAA(M2E) + L2C;
+                                    }
+                                    HESS(L2CM2E) = HESS(L2CM2E) + GLABD * SIJ(KFM);
+                                }
+                                if (L2C > 0 && M2F > 0) {
+                                    if (L2C > M2F) {
+                                        L2CM2F = IAA(L2C) + M2F;
+                                    } else {
+                                        L2CM2F = IAA(M2F) + L2C;
+                                    }
+                                    HESS(L2CM2F) = HESS(L2CM2F) + GLABD * SIJ(KEM);
+                                }
+                                if (L2D > 0 && M2E > 0) {
+                                    if (L2D > M2E) {
+                                        L2DM2E = IAA(L2D) + M2E;
+                                    } else {
+                                        L2DM2E = IAA(M2E) + L2D;
+                                    }
+                                    HESS(L2DM2E) = HESS(L2DM2E) + GLABC * SIJ(KFM);
+                                }
+                                if (L2D > 0 && M2F > 0) {
+                                    if (L2D > M2F) {
+                                        L2DM2F = IAA(L2D) + M2F;
+                                    } else {
+                                        L2DM2F = IAA(M2F) + L2D;
+                                    }
+                                    HESS(L2DM2F) = HESS(L2DM2F) + GLABC * SIJ(KEM);
+                                }
+                                if (L2A > 0 && M2C > 0) {
+                                    if (L2A > M2C) {
+                                        L2AM2C = IAA(L2A) + M2C;
+                                    } else {
+                                        L2AM2C = IAA(M2C) + L2A;
+                                    }
+                                    HESS(L2AM2C) = HESS(L2AM2C) + GLBEF * SIJ(JDM);
+                                }
+                                if (L2A > 0 && M2D > 0) {
+                                    if (L2A > M2D) {
+                                        L2AM2D = IAA(L2A) + M2D;
+                                    } else {
+                                        L2AM2D = IAA(M2D) + L2A;
+                                    }
+                                    HESS(L2AM2D) = HESS(L2AM2D) + GLBEF * SIJ(JCM);
+                                }
+                                if (L2B > 0 && M2C > 0) {
+                                    if (L2B > M2C) {
+                                        L2BM2C = IAA(L2B) + M2C;
+                                    } else {
+                                        L2BM2C = IAA(M2C) + L2B;
+                                    }
+                                    HESS(L2BM2C) = HESS(L2BM2C) + GLAEF * SIJ(JDM);
+                                }
+                                if (L2B > 0 && M2D > 0) {
+                                    if (L2B > M2D) {
+                                        L2BM2D = IAA(L2B) + M2D;
+                                    } else {
+                                        L2BM2D = IAA(M2D) + L2B;
+                                    }
+                                    HESS(L2BM2D) = HESS(L2BM2D) + GLAEF * SIJ(JCM);
+                                }
+                                if (L2E > 0 && M2C > 0) {
+                                    if (L2E > M2C) {
+                                        L2EM2C = IAA(L2E) + M2C;
+                                    } else {
+                                        L2EM2C = IAA(M2C) + L2E;
+                                    }
+                                    HESS(L2EM2C) = HESS(L2EM2C) + GLABF * SIJ(JDM);
+                                }
+                                if (L2E > 0 && M2D > 0) {
+                                    if (L2E > M2D) {
+                                        L2EM2D = IAA(L2E) + M2D;
+                                    } else {
+                                        L2EM2D = IAA(M2D) + L2E;
+                                    }
+                                    HESS(L2EM2D) = HESS(L2EM2D) + GLABF * SIJ(JCM);
+                                }
+                                if (L2F > 0 && M2C > 0) {
+                                    if (L2F > M2C) {
+                                        L2FM2C = IAA(L2F) + M2C;
+                                    } else {
+                                        L2FM2C = IAA(M2C) + L2F;
+                                    }
+                                    HESS(L2FM2C) = HESS(L2FM2C) + GLABE * SIJ(JDM);
+                                }
+                                if (L2F > 0 && M2D > 0) {
+                                    if (L2F > M2D) {
+                                        L2FM2D = IAA(L2F) + M2D;
+                                    } else {
+                                        L2FM2D = IAA(M2D) + L2F;
+                                    }
+                                    HESS(L2FM2D) = HESS(L2FM2D) + GLABE * SIJ(JCM);
+                                }
+                                if (L2C > 0 && M2A > 0) {
+                                    if (L2C > M2A) {
+                                        L2CM2A = IAA(L2C) + M2A;
+                                    } else {
+                                        L2CM2A = IAA(M2A) + L2C;
+                                    }
+                                    HESS(L2CM2A) = HESS(L2CM2A) + GLDEF * SIJ(IBM);
+                                }
+                                if (L2C > 0 && M2B > 0) {
+                                    if (L2C > M2B) {
+                                        L2CM2B = IAA(L2C) + M2B;
+                                    } else {
+                                        L2CM2B = IAA(M2B) + L2C;
+                                    }
+                                    HESS(L2CM2B) = HESS(L2CM2B) + GLDEF * SIJ(IAM);
+                                }
+                                if (L2D > 0 && M2A > 0) {
+                                    if (L2D > M2A) {
+                                        L2DM2A = IAA(L2D) + M2A;
+                                    } else {
+                                        L2DM2A = IAA(M2A) + L2D;
+                                    }
+                                    HESS(L2DM2A) = HESS(L2DM2A) + GLCEF * SIJ(IBM);
+                                }
+                                if (L2D > 0 && M2B > 0) {
+                                    if (L2D > M2B) {
+                                        L2DM2B = IAA(L2D) + M2B;
+                                    } else {
+                                        L2DM2B = IAA(M2B) + L2D;
+                                    }
+                                    HESS(L2DM2B) = HESS(L2DM2B) + GLCEF * SIJ(IAM);
+                                }
+                                if (L2E > 0 && M2A > 0) {
+                                    if (L2E > M2A) {
+                                        L2EM2A = IAA(L2E) + M2A;
+                                    } else {
+                                        L2EM2A = IAA(M2A) + L2E;
+                                    }
+                                    HESS(L2EM2A) = HESS(L2EM2A) + GLCDF * SIJ(IBM);
+                                }
+                                if (L2E > 0 && M2B > 0) {
+                                    if (L2E > M2B) {
+                                        L2EM2B = IAA(L2E) + M2B;
+                                    } else {
+                                        L2EM2B = IAA(M2B) + L2E;
+                                    }
+                                    HESS(L2EM2B) = HESS(L2EM2B) + GLCDF * SIJ(IAM);
+                                }
+                                if (L2F > 0 && M2A > 0) {
+                                    if (L2F > M2A) {
+                                        L2FM2A = IAA(L2F) + M2A;
+                                    } else {
+                                        L2FM2A = IAA(M2A) + L2F;
+                                    }
+                                    HESS(L2FM2A) = HESS(L2FM2A) + GLCDE * SIJ(IBM);
+                                }
+                                if (L2F > 0 && M2B > 0) {
+                                    if (L2F > M2B) {
+                                        L2FM2B = IAA(L2F) + M2B;
+                                    } else {
+                                        L2FM2B = IAA(M2B) + L2F;
+                                    }
+                                    HESS(L2FM2B) = HESS(L2FM2B) + GLCDE * SIJ(IAM);
+                                }
                             }
-                            HESS(L2DM2A) = HESS(L2DM2A) + GLCEF * SIJ(IBM);
-                        }
-                        if (L2D > 0 && M2B > 0) {
-                            if (L2D > M2B) {
-                                L2DM2B = IAA(L2D) + M2B;
-                            } else {
-                                L2DM2B = IAA(M2B) + L2D;
-                            }
-                            HESS(L2DM2B) = HESS(L2DM2B) + GLCEF * SIJ(IAM);
-                        }
-                        if (L2E > 0 && M2A > 0) {
-                            if (L2E > M2A) {
-                                L2EM2A = IAA(L2E) + M2A;
-                            } else {
-                                L2EM2A = IAA(M2A) + L2E;
-                            }
-                            HESS(L2EM2A) = HESS(L2EM2A) + GLCDF * SIJ(IBM);
-                        }
-                        if (L2E > 0 && M2B > 0) {
-                            if (L2E > M2B) {
-                                L2EM2B = IAA(L2E) + M2B;
-                            } else {
-                                L2EM2B = IAA(M2B) + L2E;
-                            }
-                            HESS(L2EM2B) = HESS(L2EM2B) + GLCDF * SIJ(IAM);
-                        }
-                        if (L2F > 0 && M2A > 0) {
-                            if (L2F > M2A) {
-                                L2FM2A = IAA(L2F) + M2A;
-                            } else {
-                                L2FM2A = IAA(M2A) + L2F;
-                            }
-                            HESS(L2FM2A) = HESS(L2FM2A) + GLCDE * SIJ(IBM);
-                        }
-                        if (L2F > 0 && M2B > 0) {
-                            if (L2F > M2B) {
-                                L2FM2B = IAA(L2F) + M2B;
-                            } else {
-                                L2FM2B = IAA(M2B) + L2F;
-                            }
-                            HESS(L2FM2B) = HESS(L2FM2B) + GLCDE * SIJ(IAM);
                         }
                     }
                 }
             }
-        }
+        };
+        parallel_rows.run("VBHESS three-index", NORB2,
+                          [&](i64 row) { return static_cast<double>(row) * static_cast<double>(row + 1) / 2.0 *
+                                         static_cast<double>(NORB - 1) * static_cast<double>(NORB - 1) * kHessianInnerNs; },
+                          HESS.ptr(), run_rows);
+        parallel_rows.reduce(HESS.ptr());
     }
     L333:;
     for (I_ = 1; I_ <= NORB2; ++I_) {

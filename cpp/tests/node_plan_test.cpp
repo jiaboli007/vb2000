@@ -156,10 +156,46 @@ void testPlanner() {
     assert(vb2000::planNodeTasks({{0, 1, false, 0.0}, {1, 9, true, 0.0}}, 8, 4).tasks.empty());   // no work
 }
 
+void testDeal() {
+    // Every item goes to exactly one slot, in ascending order, and the result is repeatable.
+    std::mt19937 rng(99);
+    for (int round = 0; round < 200; ++round) {
+        std::vector<double> cost(std::uniform_int_distribution<int>(0, 300)(rng));
+        for (double& c : cost) c = std::uniform_int_distribution<int>(1, 1000)(rng);
+        const unsigned slots = std::uniform_int_distribution<unsigned>(1, 12)(rng);
+        const auto dealt = vb2000::dealByCost(cost, slots);
+        assert(dealt.size() == slots && dealt == vb2000::dealByCost(cost, slots));
+        std::vector<int> seen(cost.size(), 0);
+        std::vector<double> load(slots, 0.0);
+        double total = 0.0, largest = 0.0;
+        for (size_t s = 0; s < dealt.size(); ++s) {
+            assert(std::is_sorted(dealt[s].begin(), dealt[s].end()));
+            for (size_t item : dealt[s]) { ++seen[item]; load[s] += cost[item]; }
+        }
+        for (double c : cost) { total += c; largest = std::max(largest, c); }
+        assert(std::all_of(seen.begin(), seen.end(), [](int c) { return c == 1; }));
+        // Largest-first dealing is never worse than the mean plus the largest item.
+        if (!cost.empty()) assert(*std::max_element(load.begin(), load.end()) <= total / slots + largest);
+    }
+    // Triangular weights (the rows of a triangular loop) are balanced to a small fraction.
+    std::vector<double> rows(190);
+    for (size_t i = 0; i < rows.size(); ++i) rows[i] = static_cast<double>(i + 1) * (i + 2) / 2;
+    const auto dealt = vb2000::dealByCost(rows, 8);
+    double total = 0.0, busiest = 0.0;
+    for (const auto& slot : dealt) {
+        double load = 0.0;
+        for (size_t i : slot) load += rows[i];
+        total += load;
+        busiest = std::max(busiest, load);
+    }
+    assert(busiest < 1.02 * total / 8);
+}
+
 }  // namespace
 
 int main() {
     testPool();
     testPlanner();
+    testDeal();
     std::puts("ok");
 }

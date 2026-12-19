@@ -3,7 +3,7 @@
 
 Small jobs normally stay serial, so VB2000_PARALLEL_MIN_COST_MS=0 forces every node list onto the
 threads. For every job: the serial energies and the parallel energies agree (the sums are added in a
-different order, so only to rounding), the debug output proves that node lists really ran in
+different order, so only to rounding, which the optimizer may amplify in intermediate iterations), the debug output proves that node lists really ran in
 parallel, and two parallel runs give exactly the same output.
 usage: parallel_nodes_test.py EXE ROOT JOB [JOB ...]
 """
@@ -50,17 +50,20 @@ def main():
         serial = run(job, {"VB2000_THREADS": "1"})
         first = run(job, parallel)
         second = run(job, parallel)
-        found = set(re.findall(r"parallel nodes \(([^)]*)\)", first.stderr))
+        found = set(re.findall(r"parallel (?:nodes|rows) \(([^)]*)\)", first.stderr))
         exercised |= found
         if not found:
             failures.append(f"{job}: no node list ran in parallel")
         expected = [float(e) for e in ENERGY.findall(serial.stdout)]
         actual = [float(e) for e in ENERGY.findall(first.stdout)]
-        if not expected or len(expected) != len(actual) or any(abs(a - b) > 1e-9 for a, b in zip(expected, actual)):
+        # The optimizer amplifies the rounding differences of the summation order, so the energies of
+        # the intermediate macroiterations may move by about 1e-9; the converged energy must not.
+        if (not expected or len(expected) != len(actual) or abs(expected[-1] - actual[-1]) > 1e-9
+                or any(abs(a - b) > 1e-7 for a, b in zip(expected, actual))):
             failures.append(f"{job}: energies differ: {expected} vs {actual}")
         if deterministic(first.stdout) != deterministic(second.stdout):
             failures.append(f"{job}: two parallel runs differ")
-    required = {"VBMATR singlet", "VBMATR spin", "VBHESS singlet", "VBHESS spin"}
+    required = {"VBMATR singlet", "VBMATR spin", "VBHESS singlet", "VBHESS spin", "VBHESS three-index"}
     if len(jobs) > 3 and not required <= exercised:
         failures.append(f"node loops never run in parallel: {sorted(required - exercised)}")
     if failures:
